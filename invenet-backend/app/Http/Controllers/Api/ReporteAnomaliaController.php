@@ -147,12 +147,17 @@ class ReporteAnomaliaController extends Controller
             });
 
             return response()->json([
-                'message' => 'Reporte de anomalía registrado correctamente.',
-                'reporte' => $reporte->load([
-                    'activo',
-                    'usuario',
-                    'estado'
-                ])
+                'message' =>
+                    'Reporte de anomalía registrado correctamente.',
+
+                'reporte' =>
+                    $request->user()->rol?->nombre === 'Docente'
+                        ? $this->formatearSeguimiento($reporte)
+                        : $reporte->load([
+                            'activo',
+                            'usuario',
+                            'estado',
+                        ]),
             ], 201);
         });
     }
@@ -160,14 +165,34 @@ class ReporteAnomaliaController extends Controller
     // Consultar los reportes del usuario autenticado.
     public function propios(Request $request)
     {
-        $reportes = ReporteAnomalia::with([
-                'activo',
-                'estado'
+        $reportes = ReporteAnomalia::query()
+            ->select([
+                'id',
+                'usuario_id',
+                'estado_reporte_id',
+                'fecha_reporte',
             ])
-            ->where('usuario_id', $request->user()->id)
+            ->with([
+                'estado:id,nombre',
+            ])
+            ->where(
+                'usuario_id',
+                $request->user()->id
+            )
             ->orderByDesc('fecha_reporte')
             ->orderByDesc('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
+
+        $reportes->through(function ($reporte) {
+            return [
+                'id' => $reporte->id,
+                'fecha_reporte' => $reporte->fecha_reporte,
+                'estado' => [
+                    'nombre' => $reporte->estado?->nombre,
+                ],
+            ];
+        });
 
         return response()->json($reportes);
     }
@@ -221,134 +246,121 @@ class ReporteAnomaliaController extends Controller
         return response()->json($reportes);
     }
 
-    public function show(Request $request, ReporteAnomalia $reporte)
-    {
+    public function show(
+        Request $request,
+        ReporteAnomalia $reporte
+    ) {
         $usuario = $request->user();
 
+        $rol = $usuario->rol?->nombre;
+
         // =====================================================
-        // PERMISOS DE CONSULTA
+        // DOCENTE: CONSULTAR ÚNICAMENTE SU SEGUIMIENTO
         // =====================================================
 
-        $puedeVerTodos =
-            $usuario->tienePermiso('reportes.todos');
+        if ($rol === 'Docente') {
 
-        $puedeVerPropios =
-            $usuario->tienePermiso('reportes.propios');
+            if (
+                !$usuario->tienePermiso('reportes.propios') ||
+                (int) $reporte->usuario_id !== (int) $usuario->id
+            ) {
+                return response()->json([
+                    'message' =>
+                        'No tiene permiso para consultar este reporte.',
+                ], 403);
+            }
 
-        $puedeVerAsignados =
-            $usuario->tienePermiso('ordenes.ver_asignadas');
-
-        $esPropio =
-            (int) $reporte->usuario_id === (int) $usuario->id;
-
-        $estaAsignado = false;
-
-        if ($puedeVerAsignados) {
-            $estaAsignado = OrdenReparacion::query()
-                ->where('reporte_id', $reporte->id)
-                ->where('tecnico_id', $usuario->id)
-                ->exists();
+            return response()->json(
+                $this->formatearSeguimiento($reporte)
+            );
         }
 
+        // =====================================================
+        // ADMINISTRADOR: CONSULTA COMPLETA
+        // =====================================================
+
         if (
-            !$puedeVerTodos &&
-            !($puedeVerPropios && $esPropio) &&
-            !($puedeVerAsignados && $estaAsignado)
+            $rol !== 'Administrador' ||
+            !$usuario->tienePermiso('reportes.todos')
         ) {
             return response()->json([
                 'message' =>
-                    'No tiene permiso para consultar este reporte.'
+                    'No tiene permiso para consultar este reporte.',
             ], 403);
         }
 
         // =====================================================
-        // REVISIÓN AUTOMÁTICA DEL ADMINISTRADOR
+        // REVISIÓN AUTOMÁTICA
         // =====================================================
 
-        $esAdministrador =
-            $usuario->rol?->nombre === 'Administrador';
+        DB::transaction(function () use ($reporte, $usuario) {
 
-        if ($esAdministrador && $puedeVerTodos) {
+            $activo = Activo::withTrashed()
+                ->whereKey($reporte->activo_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            DB::transaction(function () use ($reporte, $usuario) {
+            $reporteBloqueado = ReporteAnomalia::whereKey(
+                $reporte->id
+            )
+                ->lockForUpdate()
+                ->firstOrFail();
 
-                // Mantener el orden de bloqueos:
-                // primero activo y después reporte.
-                $activo = Activo::whereKey($reporte->activo_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
+            $estadoPendiente = EstadoReporte::where(
+                'nombre',
+                'Pendiente'
+            )->firstOrFail();
 
-                $reporteBloqueado = ReporteAnomalia::whereKey(
-                    $reporte->id
-                )
-                    ->lockForUpdate()
-                    ->firstOrFail();
+            if (
+                (int) $reporteBloqueado->estado_reporte_id !==
+                (int) $estadoPendiente->id
+            ) {
+                return;
+            }
 
-                // Consultar el estado actual dentro
-                // de la transacción.
-                $estadoPendiente = EstadoReporte::where(
-                    'nombre',
-                    'Pendiente'
-                )->firstOrFail();
+            $estadoRevision = EstadoReporte::where(
+                'nombre',
+                'En revisión'
+            )->firstOrFail();
 
-                // Solo realizar el cambio si sigue pendiente.
-                if (
-                    (int) $reporteBloqueado->estado_reporte_id !==
-                    (int) $estadoPendiente->id
-                ) {
-                    return;
-                }
+            $estadoAnteriorId =
+                $reporteBloqueado->estado_reporte_id;
 
-                $estadoRevision = EstadoReporte::where(
-                    'nombre',
-                    'En revisión'
-                )->firstOrFail();
+            $reporteBloqueado->estado_reporte_id =
+                $estadoRevision->id;
 
-                // Guardar el estado anterior.
-                $estadoAnteriorId =
-                    $reporteBloqueado->estado_reporte_id;
+            $reporteBloqueado->save();
 
-                // Cambiar automáticamente a En revisión.
-                $reporteBloqueado->estado_reporte_id =
-                    $estadoRevision->id;
+            HistorialActivo::create([
+                'activo_id' => $activo->id,
+                'usuario_id' => $usuario->id,
+                'tipo_evento' => 'CAMBIO_ESTADO',
 
-                $reporteBloqueado->save();
+                'descripcion' =>
+                    'El administrador inició automáticamente ' .
+                    'la revisión del reporte de anomalía #' .
+                    $reporteBloqueado->id . '.',
 
-                // =================================================
-                // HISTORIAL
-                // =================================================
+                'datos_anteriores' => [
+                    'reporte_id' => $reporteBloqueado->id,
+                    'estado_reporte_id' => $estadoAnteriorId,
+                ],
 
-                HistorialActivo::create([
-                    'activo_id' => $activo->id,
-                    'usuario_id' => $usuario->id,
-                    'tipo_evento' => 'CAMBIO_ESTADO',
-                    'descripcion' =>
-                        'El administrador inició automáticamente ' .
-                        'la revisión del reporte de anomalía #' .
-                        $reporteBloqueado->id . '.',
-
-                    'datos_anteriores' => [
-                        'reporte_id' => $reporteBloqueado->id,
-                        'estado_reporte_id' => $estadoAnteriorId,
-                    ],
-
-                    'datos_nuevos' => [
-                        'reporte_id' => $reporteBloqueado->id,
-                        'estado_reporte_id' => $estadoRevision->id,
-                        'cambio_automatico' => true,
-                    ],
-                ]);
-            });
-        }
-
-        // =====================================================
-        // DEVOLVER EL REPORTE ACTUALIZADO
-        // =====================================================
+                'datos_nuevos' => [
+                    'reporte_id' => $reporteBloqueado->id,
+                    'estado_reporte_id' => $estadoRevision->id,
+                    'cambio_automatico' => true,
+                ],
+            ]);
+        });
 
         $reporte->refresh();
 
         return response()->json(
             $reporte->load([
+                'activo' => function ($query) {
+                    $query->withTrashed();
+                },
                 'activo.categoria',
                 'activo.ubicacion',
                 'activo.estado',
@@ -473,5 +485,161 @@ class ReporteAnomaliaController extends Controller
                 ])
             ]);
         });
+    }
+
+    private function formatearSeguimiento(
+        ReporteAnomalia $reporte
+    ): array {
+        $reporte->loadMissing([
+            'estado:id,nombre',
+            'orden:id,reporte_id,fecha_asignacion,fecha_recepcion,fecha_inicio,fecha_finalizacion',
+        ]);
+
+        $estado = $reporte->estado?->nombre;
+        $orden = $reporte->orden;
+
+        $cerrado = $estado === 'Cerrado';
+
+        $etapas = [];
+
+        $agregarEtapa = function (
+            string $clave,
+            string $titulo,
+            string $descripcion,
+            $fecha,
+            string $situacion
+        ) use (&$etapas) {
+            $etapas[] = [
+                'clave' => $clave,
+                'titulo' => $titulo,
+                'descripcion' => $descripcion,
+                'fecha' => $fecha,
+                'situacion' => $situacion,
+            ];
+        };
+
+        // =====================================================
+        // 1. REPORTE REGISTRADO
+        // =====================================================
+
+        $agregarEtapa(
+            'registrado',
+            'Reporte registrado',
+            'Recibimos correctamente tu reporte.',
+            $reporte->fecha_reporte,
+            $estado === 'Pendiente'
+                ? 'actual'
+                : 'completado'
+        );
+
+        // =====================================================
+        // 2. REVISIÓN ADMINISTRATIVA
+        // =====================================================
+
+        if (!$cerrado || $orden) {
+            $situacionRevision = match ($estado) {
+                'Pendiente' => 'pendiente',
+                'En revisión' => 'actual',
+                'Derivado a reparación', 'Cerrado' => 'completado',
+                default => 'pendiente',
+            };
+
+            $agregarEtapa(
+                'revision',
+                'En revisión',
+                $situacionRevision === 'completado'
+                    ? 'La administración evaluó la anomalía.'
+                    : 'La administración está evaluando la anomalía.',
+                null,
+                $situacionRevision
+            );
+        }
+
+        // =====================================================
+        // 3. DERIVACIÓN Y REPARACIÓN
+        // =====================================================
+
+        if ($orden) {
+
+            $agregarEtapa(
+                'derivado',
+                'Derivado a reparación',
+                'El equipo fue derivado al área técnica.',
+                $orden->fecha_asignacion,
+                $orden->fecha_recepcion
+                    ? 'completado'
+                    : 'actual'
+            );
+
+            $agregarEtapa(
+                'recibido',
+                'Equipo recibido',
+                'El área técnica recibió el equipo.',
+                $orden->fecha_recepcion,
+                $orden->fecha_inicio
+                    ? 'completado'
+                    : (
+                        $orden->fecha_recepcion
+                            ? 'actual'
+                            : 'pendiente'
+                    )
+            );
+
+            $agregarEtapa(
+                'reparacion',
+                'Reparación en proceso',
+                $orden->fecha_finalizacion
+                    ? 'El trabajo de reparación ha finalizado.'
+                    : 'El equipo se encuentra en reparación.',
+                $orden->fecha_inicio,
+                $orden->fecha_finalizacion
+                    ? 'completado'
+                    : (
+                        $orden->fecha_inicio
+                            ? 'actual'
+                            : 'pendiente'
+                    )
+            );
+
+        } elseif (!$cerrado) {
+
+            $agregarEtapa(
+                'derivado',
+                'Derivación a reparación',
+                'Esta etapa se realizará si la anomalía requiere una intervención técnica.',
+                null,
+                $estado === 'Derivado a reparación'
+                    ? 'actual'
+                    : 'pendiente'
+            );
+        }
+
+        // =====================================================
+        // 4. CIERRE DEL REPORTE
+        // =====================================================
+
+        $agregarEtapa(
+            'cerrado',
+            'Reporte cerrado',
+            $cerrado && $orden?->fecha_finalizacion
+                ? 'La reparación ha finalizado y tu reporte fue cerrado.'
+                : 'La gestión de tu reporte ha finalizado.',
+            $orden?->fecha_finalizacion,
+            $cerrado
+                ? 'actual'
+                : 'pendiente'
+        );
+
+        return [
+            'id' => $reporte->id,
+
+            'fecha_reporte' => $reporte->fecha_reporte,
+
+            'estado' => [
+                'nombre' => $estado,
+            ],
+
+            'seguimiento' => $etapas,
+        ];
     }
 }

@@ -456,28 +456,6 @@ export default function MainLayout() {
 
             <div className="mx-1 hidden h-8 w-px bg-slate-200 lg:block" />
 
-            {/* UBICACIÓN ACTUAL */}
-
-            <div className="hidden min-w-0 items-center gap-3 lg:flex">
-
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                <IconoModuloActual size={18} />
-              </div>
-
-              <div className="min-w-0">
-
-                <p className="truncate text-sm font-bold text-slate-800">
-                  {moduloActual.nombre}
-                </p>
-
-                <p className="truncate text-xs text-slate-400">
-                  {moduloActual.descripcion}
-                </p>
-
-              </div>
-
-            </div>
-
           </div>
 
           {/* =====================================
@@ -499,12 +477,6 @@ export default function MainLayout() {
             {/* SEPARADOR */}
 
             <div className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" />
-
-            {/* AVATAR */}
-
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-sm font-bold text-blue-700">
-              {iniciales}
-            </div>
 
             {/* DATOS DEL USUARIO */}
 
@@ -597,10 +569,6 @@ export default function MainLayout() {
 
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-blue-700">
               Menú principal
-            </p>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Navegación del sistema
             </p>
 
           </div>

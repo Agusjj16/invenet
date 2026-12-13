@@ -307,15 +307,9 @@ class OrdenReparacionController extends Controller
             ], 403);
         }
 
+        // Cargar la información necesaria para el detalle.
         return response()->json(
-            $orden->load([
-                'reporte.activo.categoria',
-                'reporte.activo.ubicacion',
-                'reporte.usuario',
-                'reporte.estado',
-                'tecnico',
-                'estado'
-            ])
+            $this->cargarDetalleOrden($orden)
         );
     }
 
@@ -354,7 +348,7 @@ class OrdenReparacionController extends Controller
 
             return response()->json([
                 'message' => 'Recepción registrada correctamente.',
-                'orden' => $orden->load(['reporte', 'estado'])
+                'orden' => $this->cargarDetalleOrden($orden)
             ]);
         });
     }
@@ -399,7 +393,7 @@ class OrdenReparacionController extends Controller
 
             return response()->json([
                 'message' => 'Reparación iniciada correctamente.',
-                'orden' => $orden->load(['reporte', 'estado'])
+                'orden' => $this->cargarDetalleOrden($orden)
             ]);
         });
     }
@@ -434,7 +428,7 @@ class OrdenReparacionController extends Controller
 
             return response()->json([
                 'message' => 'Trabajo de reparación registrado correctamente.',
-                'orden' => $orden->load(['reporte', 'estado'])
+                'orden' => $this->cargarDetalleOrden($orden)
             ]);
         });
     }
@@ -580,13 +574,39 @@ class OrdenReparacionController extends Controller
 
             return response()->json([
                 'message' => 'Reparación finalizada correctamente.',
-                'orden' => $orden->load([
-                    'reporte.activo',
-                    'reporte.estado',
-                    'tecnico',
-                    'estado'
-                ])
+                'orden' => $this->cargarDetalleOrden($orden)
             ]);
         });
+    }
+    private function cargarDetalleOrden(
+        OrdenReparacion $orden
+    ): OrdenReparacion {
+        return $orden->load([
+            'reporte:id,activo_id,descripcion',
+
+            'reporte.activo' => function ($query) {
+                $query->withTrashed()->select([
+                    'id',
+                    'codigo_inventario',
+                    'categoria_id',
+                    'estado_id',
+                    'fecha_ingreso',
+                    'marca',
+                    'modelo',
+                    'numero_serie',
+                    'observaciones',
+                ]);
+            },
+
+            'reporte.activo.categoria:id,nombre',
+
+            'reporte.activo.estado:id,nombre',
+
+            'reporte.activo.caracteristicas',
+
+            'tecnico:id,nombre,apellido,email',
+
+            'estado',
+        ]);
     }
 }

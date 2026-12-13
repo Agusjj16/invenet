@@ -39,6 +39,7 @@ import {
 } from "../services/reporteService";
 
 import EstadoReporteBadge from "../components/EstadoReporteBadge";
+import SeguimientoDocente from "../components/SeguimientoDocente";
 
 // =====================================================
 // ESTILOS GENERALES
@@ -182,6 +183,11 @@ export default function ReporteDetalle() {
 
   const { user } = useAuth();
   const { toast, confirmar } = useFeedback();
+  const esAdministrador =
+  user?.rol?.nombre === "Administrador";
+
+  const esDocente =
+  user?.rol?.nombre === "Docente";
 
   // =====================================================
   // REFERENCIAS
@@ -213,13 +219,16 @@ export default function ReporteDetalle() {
     );
 
   const puedeCambiarEstado =
-    tienePermiso("reportes.estado");
+  esAdministrador &&
+  tienePermiso("reportes.estado");
 
   const puedeCrearOrden =
-    tienePermiso("ordenes.crear");
+  esAdministrador &&
+  tienePermiso("ordenes.crear");
 
   const puedeVerActivo =
-    tienePermiso("activos.ver");
+  esAdministrador &&
+  tienePermiso("activos.ver");
 
   // =====================================================
   // ESTADOS
@@ -560,6 +569,52 @@ export default function ReporteDetalle() {
       </div>
     );
   }
+
+          // =====================================================
+        // VISTA EXCLUSIVA DEL DOCENTE
+        // =====================================================
+
+        if (esDocente) {
+          return (
+            <SeguimientoDocente
+              reporte={reporte}
+              onActualizar={refrescar}
+              actualizando={cargando}
+            />
+          );
+        }
+
+        // =====================================================
+        // RESTRICCIÓN DE ACCESO
+        // =====================================================
+
+        if (!esAdministrador) {
+          return (
+            <div className="mx-auto w-full max-w-4xl">
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+                  <ShieldCheck size={27} />
+                </div>
+
+                <h2 className="mt-4 text-lg font-bold text-slate-900">
+                  Acceso restringido
+                </h2>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  No tenés permisos para consultar este reporte.
+                </p>
+
+                <Link
+                  to="/"
+                  className={`mt-5 ${botonSecundario}`}
+                >
+                  <ArrowLeft size={17} />
+                  Volver al inicio
+                </Link>
+              </div>
+            </div>
+          );
+        }
 
   // =====================================================
   // DATOS DEL REPORTE

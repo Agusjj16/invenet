@@ -15,7 +15,8 @@ import {
   Hash,
   Info,
   Loader2,
-  MapPin,
+  Cpu,
+  Tag,
   Monitor,
   PackageCheck,
   Pencil,
@@ -75,6 +76,50 @@ function formatearFecha(fecha) {
     minute: "2-digit",
   }).format(valor);
 }
+
+
+function formatearFechaIngreso(fecha) {
+  if (!fecha) return "No registrada";
+
+  const partes = String(fecha)
+    .slice(0, 10)
+    .split("-");
+
+  if (partes.length !== 3) {
+    return "Fecha no válida";
+  }
+
+  const [anio, mes, dia] = partes;
+
+  return `${dia}/${mes}/${anio}`;
+}
+
+function formatearCaracteristica(caracteristica) {
+  const valor = caracteristica?.pivot?.valor;
+
+  if (
+    valor === null ||
+    valor === undefined ||
+    valor === ""
+  ) {
+    return "Sin valor registrado";
+  }
+
+  const unidad = String(
+    caracteristica?.unidad ?? ""
+  ).trim();
+
+  if (typeof valor === "boolean") {
+    return valor ? "Sí" : "No";
+  }
+
+  const texto = String(valor);
+
+  return unidad
+    ? `${texto} ${unidad}`
+    : texto;
+}
+
 
 function nombreCompleto(usuario) {
   if (!usuario) return "No disponible";
@@ -554,9 +599,8 @@ export default function OrdenDetalle() {
   const puedeVerActivo =
     tienePermiso("activos.ver");
 
-  const puedeVerReporte =
-    tienePermiso("reportes.todos") ||
-    tienePermiso("reportes.propios");
+  const esAdministrador =
+  user?.rol?.nombre === "Administrador";
 
   const esTecnicoAsignado =
     Boolean(orden) &&
@@ -574,7 +618,12 @@ export default function OrdenDetalle() {
   const reporte = orden?.reporte;
   const activo = reporte?.activo;
   const tecnico = orden?.tecnico;
-  const reportante = reporte?.usuario;
+
+  const caracteristicasActivo = Array.isArray(
+    activo?.caracteristicas
+  )
+    ? activo.caracteristicas
+    : [];
 
   const estado =
     orden?.estado?.nombre ?? "Sin estado";
@@ -628,10 +677,6 @@ export default function OrdenDetalle() {
     finalizandoOrden ||
     confirmandoAccion;
 
-  const descripcionEquipo =
-    [activo?.marca, activo?.modelo]
-      .filter(Boolean)
-      .join(" ") || "Sin marca o modelo";
 
   // =====================================================
   // CARGAR DETALLE
@@ -1338,18 +1383,17 @@ export default function OrdenDetalle() {
               </h1>
 
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                Consultá la información del equipo,
-                el trabajo realizado y el seguimiento
-                de la reparación.
+                {esAdministrador
+                  ? "Consultá la información del equipo, el trabajo realizado y el seguimiento de la reparación."
+                  : "Consultá la anomalía del equipo y gestioná el trabajo de reparación."}
               </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <EstadoOrdenBadge estado={estado} />
 
                 {esTecnicoAsignado && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
                     <ShieldCheck size={14} />
-                    Asignada a vos
+                    Asignada
                   </span>
                 )}
               </div>
@@ -1413,53 +1457,6 @@ export default function OrdenDetalle() {
       )}
 
       {/* =============================================
-          RESUMEN
-      ============================================= */}
-
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Indicador
-          titulo="Número de orden"
-          valor={`#${orden.id}`}
-          icono={Hash}
-          color="blue"
-        />
-
-        <Indicador
-          titulo="Equipo"
-          valor={
-            activo?.codigo_inventario ??
-            "No disponible"
-          }
-          icono={Monitor}
-          color="blue"
-        />
-
-        <Indicador
-          titulo="Reporte asociado"
-          valor={`#${orden.reporte_id}`}
-          icono={ClipboardList}
-          color="violet"
-        />
-
-        <Indicador
-          titulo="Estado actual"
-          valor={
-            <EstadoOrdenBadge estado={estado} />
-          }
-          icono={
-            ordenFinalizada
-              ? CheckCircle2
-              : Clock3
-          }
-          color={
-            ordenFinalizada
-              ? "emerald"
-              : "blue"
-          }
-        />
-      </div>
-
-      {/* =============================================
           SITUACIÓN ACTUAL
       ============================================= */}
 
@@ -1519,73 +1516,14 @@ export default function OrdenDetalle() {
             COLUMNA PRINCIPAL
         ============================================= */}
 
-        <div className="space-y-5 xl:col-span-2">
-
-          {/* =============================================
-              EQUIPO ASOCIADO
-          ============================================= */}
-
-          <Seccion
-            titulo="Equipo asociado"
-            descripcion="Datos del activo que se encuentra en reparación."
-            icono={Monitor}
-          >
-            <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
-              <Campo
-                etiqueta="Código de inventario"
-                valor={
-                  activo?.codigo_inventario ??
-                  "No disponible"
-                }
-                icono={Hash}
-              />
-
-              <Campo
-                etiqueta="Marca y modelo"
-                valor={descripcionEquipo}
-                icono={Monitor}
-              />
-
-              <Campo
-                etiqueta="Número de serie"
-                valor={activo?.numero_serie}
-              />
-
-              <Campo
-                etiqueta="Categoría"
-                valor={
-                  activo?.categoria?.nombre ??
-                  (activo?.categoria_id
-                    ? `Categoría #${activo.categoria_id}`
-                    : "No disponible")
-                }
-              />
-
-              <Campo
-                etiqueta="Ubicación"
-                valor={
-                  activo?.ubicacion?.nombre ??
-                  (activo?.ubicacion_id
-                    ? `Ubicación #${activo.ubicacion_id}`
-                    : "No disponible")
-                }
-                icono={MapPin}
-              />
-            </div>
-
-            {puedeVerActivo && activo?.id && (
-              <div className="mt-5 border-t border-slate-100 pt-4">
-                <Link
-                  to={`/activos/${activo.id}`}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-900"
-                >
-                  <Monitor size={16} />
-                  Ver ficha completa del activo
-                  <ChevronRight size={15} />
-                </Link>
-              </div>
-            )}
-          </Seccion>
+        <div
+          className={`space-y-5 ${
+            esAdministrador ||
+            (puedeGestionarReparacion && !ordenFinalizada)
+              ? "xl:col-span-2"
+              : "xl:col-span-3"
+          }`}
+        >
 
           {/* =============================================
               REPORTE DE ANOMALÍA
@@ -1596,61 +1534,140 @@ export default function OrdenDetalle() {
             descripcion="Problema que dio origen a esta orden de reparación."
             icono={ClipboardList}
           >
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+                {reporte?.descripcion ||
+                  "El reporte no tiene descripción."}
+              </p>
+            </div>
+          </Seccion>
+
+          {/* =============================================
+              EQUIPO ASOCIADO
+          ============================================= */}
+
+          <Seccion
+            titulo="Equipo asociado"
+            descripcion="Información general y características técnicas del equipo."
+            icono={Monitor}
+          >
+            {/* INFORMACIÓN GENERAL */}
+
             <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
               <Campo
-                etiqueta="Número de reporte"
-                valor={
-                  reporte?.id
-                    ? `#${reporte.id}`
-                    : "No disponible"
-                }
+                etiqueta="Código de inventario"
+                valor={activo?.codigo_inventario}
                 icono={Hash}
               />
 
               <Campo
-                etiqueta="Fecha del reporte"
-                valor={formatearFecha(
-                  reporte?.fecha_reporte
+                etiqueta="Categoría"
+                valor={activo?.categoria?.nombre}
+                icono={Tag}
+              />
+
+              <Campo
+                etiqueta="Marca"
+                valor={activo?.marca || "Sin registrar"}
+                icono={Monitor}
+              />
+
+              <Campo
+                etiqueta="Modelo"
+                valor={activo?.modelo || "Sin registrar"}
+              />
+
+              <Campo
+                etiqueta="Número de serie"
+                valor={activo?.numero_serie || "Sin registrar"}
+                icono={Hash}
+              />
+
+              <Campo
+                etiqueta="Estado del activo"
+                valor={activo?.estado?.nombre}
+                icono={Info}
+              />
+
+              <Campo
+                etiqueta="Fecha de ingreso"
+                valor={formatearFechaIngreso(
+                  activo?.fecha_ingreso
                 )}
                 icono={CalendarDays}
               />
-
-              <Campo
-                etiqueta="Reportado por"
-                valor={nombreCompleto(reportante)}
-                icono={UserRound}
-              />
-
-              <Campo
-                etiqueta="Estado del reporte"
-                valor={
-                  reporte?.estado?.nombre ??
-                  "No disponible"
-                }
-              />
             </div>
 
-            <div className="mt-5 border-t border-slate-100 pt-5">
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Descripción de la anomalía
-              </h3>
+            {/* CARACTERÍSTICAS TÉCNICAS */}
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
-                  {reporte?.descripcion ||
-                    "El reporte no tiene descripción."}
-                </p>
+            <div className="mt-6 border-t border-slate-100 pt-5">
+              <div className="mb-4 flex items-center gap-2">
+                <Cpu
+                  size={18}
+                  className="text-blue-700"
+                />
+
+                <h3 className="text-sm font-bold text-slate-900">
+                  Características técnicas
+                </h3>
               </div>
+
+              {caracteristicasActivo.length > 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                    {caracteristicasActivo.map(
+                      (caracteristica) => (
+                        <Campo
+                          key={caracteristica.id}
+                          etiqueta={caracteristica.nombre}
+                          valor={formatearCaracteristica(
+                            caracteristica
+                          )}
+                        />
+                      )
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/40 p-4">
+                  <p className="text-sm italic text-slate-400">
+                    El activo no tiene características técnicas
+                    registradas.
+                  </p>
+                </div>
+              )}
             </div>
 
-            {puedeVerReporte && reporte?.id && (
+            {/* OBSERVACIONES DEL ACTIVO */}
+
+            <div className="mt-6 border-t border-slate-100 pt-5">
+              <div className="mb-3 flex items-center gap-2">
+                <FileText
+                  size={17}
+                  className="text-blue-700"
+                />
+
+                <h3 className="text-sm font-bold text-slate-900">
+                  Observaciones del activo
+                </h3>
+              </div>
+
+              <BloqueTrabajo
+                contenido={activo?.observaciones}
+                vacio="Sin observaciones registradas."
+              />
+            </div>
+
+            {/* ACCESO A LA FICHA DEL ACTIVO */}
+
+            {puedeVerActivo && activo?.id && (
               <div className="mt-5 border-t border-slate-100 pt-4">
                 <Link
-                  to={`/reportes/${reporte.id}`}
+                  to={`/activos/${activo.id}`}
                   className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-900"
                 >
-                  <ClipboardList size={16} />
-                  Ver reporte completo
+                  <Monitor size={16} />
+                  Ver ficha completa del activo
                   <ChevronRight size={15} />
                 </Link>
               </div>
@@ -2117,38 +2134,42 @@ export default function OrdenDetalle() {
               TÉCNICO RESPONSABLE
           ============================================= */}
 
-          <Seccion
-            titulo="Técnico responsable"
-            descripcion="Personal asignado a esta orden."
-            icono={UserRound}
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                <UserRound size={21} />
+          {esAdministrador && (
+          <>
+
+            <Seccion
+              titulo="Técnico responsable"
+              descripcion="Personal asignado a esta orden."
+              icono={UserRound}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                  <UserRound size={21} />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900">
+                    {nombreCompleto(tecnico)}
+                  </p>
+
+                  <p className="mt-1 break-all text-xs text-slate-500">
+                    {tecnico?.email ??
+                      "Sin correo registrado"}
+                  </p>
+                </div>
               </div>
 
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900">
-                  {nombreCompleto(tecnico)}
-                </p>
-
-                <p className="mt-1 break-all text-xs text-slate-500">
-                  {tecnico?.email ??
-                    "Sin correo registrado"}
-                </p>
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <Campo
+                  etiqueta="Fecha de asignación"
+                  valor={formatearFecha(
+                    orden.fecha_asignacion
+                  )}
+                  icono={CalendarDays}
+                />
               </div>
-            </div>
-
-            <div className="mt-5 border-t border-slate-100 pt-4">
-              <Campo
-                etiqueta="Fecha de asignación"
-                valor={formatearFecha(
-                  orden.fecha_asignacion
-                )}
-                icono={CalendarDays}
-              />
-            </div>
-          </Seccion>
+            </Seccion>
+          
 
           {/* =============================================
               SEGUIMIENTO
@@ -2208,6 +2229,8 @@ export default function OrdenDetalle() {
               />
             </div>
           </Seccion>
+          </>
+          )}
         </div>
       </div>
     </div>
