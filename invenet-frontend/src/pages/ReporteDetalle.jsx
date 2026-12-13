@@ -709,53 +709,6 @@ export default function ReporteDetalle() {
       </header>
 
       {/* =============================================
-          RESUMEN COMPACTO
-      ============================================= */}
-
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-
-        {/* ESTADO */}
-
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            <ShieldCheck size={16} />
-            Estado actual
-          </div>
-
-          <EstadoReporteBadge estado={estadoActual} />
-        </div>
-
-        {/* FECHA */}
-
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            <CalendarDays size={16} />
-            Fecha del reporte
-          </div>
-
-          <p className="text-sm font-bold text-slate-900">
-            {formatearFecha(reporte.fecha_reporte)}
-          </p>
-        </div>
-
-        {/* USUARIO */}
-
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            <UserRound size={16} />
-            Reportado por
-          </div>
-
-          <p
-            className="truncate text-sm font-bold text-slate-900"
-            title={nombreUsuario}
-          >
-            {nombreUsuario}
-          </p>
-        </div>
-      </section>
-
-      {/* =============================================
           DESCRIPCIÓN DE LA ANOMALÍA
       ============================================= */}
 

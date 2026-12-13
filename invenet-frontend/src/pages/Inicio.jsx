@@ -69,8 +69,7 @@ export default function Inicio() {
             </h1>
 
             <p className="mt-2 text-sm text-slate-500">
-              Perfil: {rol || "Usuario"}. Accedé a las
-              funciones disponibles para tu rol.
+              Accedé a las funciones disponibles en Invenet.
             </p>
           </div>
         </div>
