@@ -9,18 +9,28 @@ export const obtenerActivos = async (params = {}) => {
   return response.data;
 };
 
+// Obtener marcas disponibles
+export const obtenerMarcasActivos = async () => {
+  const response = await api.get("/api/activos/marcas");
+
+  return response.data;
+};
+
 // Obtener detalle
 export const obtenerActivo = async (id) => {
   const response = await api.get(`/api/activos/${id}`);
+
   return response.data;
 };
 
 // Registrar activo
 export const crearActivo = async (datos) => {
   const response = await api.post("/api/activos", datos);
+
   return response.data;
 };
 
+// Registrar activos por lote
 export const crearActivosLote = async (activos) => {
   const response = await api.post("/api/activos/lote", {
     activos,
@@ -29,13 +39,20 @@ export const crearActivosLote = async (activos) => {
   return response.data;
 };
 
+// Actualizar activo
 export const actualizarActivo = async (id, datos) => {
-  const response = await api.put(`/api/activos/${id}`, datos);
+  const response = await api.put(
+    `/api/activos/${id}`,
+    datos
+  );
+
   return response.data;
 };
 
+// Dar de baja activo
 export const darDeBajaActivo = async (id) => {
   const response = await api.delete(`/api/activos/${id}`);
+
   return response.data;
 };
 
@@ -59,11 +76,14 @@ export const obtenerActivoDadoDeBaja = async (id) => {
 
 // Consultar historial individual de un activo
 export const obtenerHistorialActivo = async (id) => {
-  const response = await api.get(`/api/activos/${id}/historial`);
+  const response = await api.get(
+    `/api/activos/${id}/historial`
+  );
 
   return response.data;
 };
 
+// Consultar activos disponibles para reportar anomalías
 export const obtenerActivosReportables = async (params = {}) => {
   const response = await api.get("/api/activos/reportables", {
     params,

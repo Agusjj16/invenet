@@ -21,7 +21,6 @@ class ActivoController extends Controller
 {
     public function index(Request $request)
     {
-        // 1. Validar los parámetros de búsqueda y filtros.
         $filtros = $request->validate([
             'buscar' => ['nullable', 'string', 'max:100'],
 
@@ -43,6 +42,12 @@ class ActivoController extends Controller
                 'exists:ubicaciones,id'
             ],
 
+            'marca' => [
+                'nullable',
+                'string',
+                'max:255'
+            ],
+
             'por_pagina' => [
                 'nullable',
                 'integer',
@@ -57,19 +62,20 @@ class ActivoController extends Controller
             ]
         ]);
 
-        // 2. Preparar la consulta.
+        // Preparar consulta de activos vigentes.
         $query = Activo::with([
             'categoria',
             'estado',
             'ubicacion'
         ]);
 
-        // 3. Búsqueda general.
-        if (!empty($filtros['buscar'])) {
+        // Búsqueda general en todo el inventario.
+        if ($request->filled('buscar')) {
 
-            $buscar = $filtros['buscar'];
+            $buscar = trim($filtros['buscar']);
 
             $query->where(function ($q) use ($buscar) {
+
                 $q->where(
                     'codigo_inventario',
                     'like',
@@ -89,38 +95,54 @@ class ActivoController extends Controller
                     'numero_serie',
                     'like',
                     "%{$buscar}%"
-                );
+                )
+                ->orWhereHas('categoria', function ($q) use ($buscar) {
+                    $q->where('nombre', 'like', "%{$buscar}%");
+                })
+                ->orWhereHas('ubicacion', function ($q) use ($buscar) {
+                    $q->where('nombre', 'like', "%{$buscar}%");
+                })
+                ->orWhereHas('estado', function ($q) use ($buscar) {
+                    $q->where('nombre', 'like', "%{$buscar}%");
+                });
             });
         }
 
-        // 4. Filtrar por categoría.
-        if (!empty($filtros['categoria_id'])) {
+        // Filtrar por categoría.
+        if ($request->filled('categoria_id')) {
             $query->where(
                 'categoria_id',
                 $filtros['categoria_id']
             );
         }
 
-        // 5. Filtrar por estado.
-        if (!empty($filtros['estado_id'])) {
+        // Filtrar por estado.
+        if ($request->filled('estado_id')) {
             $query->where(
                 'estado_id',
                 $filtros['estado_id']
             );
         }
 
-        // 6. Filtrar por ubicación.
-        if (!empty($filtros['ubicacion_id'])) {
+        // Filtrar por ubicación.
+        if ($request->filled('ubicacion_id')) {
             $query->where(
                 'ubicacion_id',
                 $filtros['ubicacion_id']
             );
         }
 
-        // 7. Definir cantidad de activos por página.
+        // Filtrar por marca.
+        if ($request->filled('marca')) {
+            $query->whereRaw(
+                'TRIM(marca) = ?',
+                [trim($filtros['marca'])]
+            );
+        }
+
+        // Paginar después de aplicar todos los filtros.
         $porPagina = $filtros['por_pagina'] ?? 15;
 
-        // 8. Ejecutar la consulta.
         $activos = $query
             ->orderBy('codigo_inventario')
             ->orderBy('id')
@@ -128,6 +150,20 @@ class ActivoController extends Controller
             ->withQueryString();
 
         return response()->json($activos);
+    }
+
+    public function marcas()
+    {
+        $marcas = Activo::query()
+            ->whereNotNull('marca')
+            ->whereRaw("TRIM(marca) <> ''")
+            ->selectRaw('TRIM(marca) as marca')
+            ->distinct()
+            ->orderBy('marca')
+            ->pluck('marca')
+            ->values();
+
+        return response()->json($marcas);
     }
 
     public function reportables(Request $request)

@@ -195,6 +195,10 @@ Route::middleware(['auth:sanctum','usuario.activo'])->group(function () {
     Route::get('/activos', [ActivoController::class, 'index'])
         ->middleware('permiso:activos.ver');
 
+    // Consultar marcas disponibles en el inventario.
+    Route::get('/activos/marcas', [ActivoController::class,'marcas'])
+        ->middleware('permiso:activos.ver');
+
     // Consultar activos dados de baja
     Route::get('/activos/dados-de-baja', [ActivoController::class, 'dadosDeBaja'])
         ->middleware('permiso:activos.desactivar');
