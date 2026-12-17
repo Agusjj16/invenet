@@ -81,18 +81,14 @@ export default function App() {
           RUTAS PÚBLICAS
       ===================================== */}
 
-      <Route
-        path="/login"
-        element={
+      <Route path="/login" element={
           <PublicRoute>
             <Login />
           </PublicRoute>
         }
       />
 
-      <Route
-        path="/recuperar-password"
-        element={
+      <Route path="/recuperar-password" element={
           <PublicRoute>
             <RecuperarPassword />
           </PublicRoute>
@@ -110,23 +106,17 @@ export default function App() {
               INICIO SEGÚN ROL
           ===================================== */}
 
-          <Route
-            index
-            element={<EntradaPrincipal />}
+          <Route index element={<EntradaPrincipal />}
           />
 
-          <Route
-            path="inicio"
-            element={<Inicio />}
+          <Route path="inicio" element={<Inicio />}
           />
 
           {/* =====================================
               DASHBOARD - SOLO ADMINISTRADOR
           ===================================== */}
 
-          <Route
-            path="dashboard"
-            element={
+          <Route path="dashboard" element={
               <SoloAdministrador>
                 <Dashboard />
               </SoloAdministrador>
@@ -137,21 +127,20 @@ export default function App() {
               GESTIÓN DE ACTIVOS - CONSULTAR
           ===================================== */}
 
-          <Route
-            element={
+          <Route element={
               <PermissionRoute
                 permisosRequeridos={["activos.ver"]}
               />
             }
           >
-            <Route
-              path="activos"
-              element={<Activos />}
+            <Route path="activos" element={
+              <Activos />
+            }
             />
 
-            <Route
-              path="activos/:id"
-              element={<ActivoDetalle />}
+            <Route path="activos/:id" element={
+              <ActivoDetalle />
+            }
             />
           </Route>
 
@@ -159,8 +148,7 @@ export default function App() {
               GESTIÓN DE ACTIVOS - CREAR
           ===================================== */}
 
-          <Route
-            element={
+          <Route element={
               <PermissionRoute
                 permisosRequeridos={["activos.crear"]}
               />
