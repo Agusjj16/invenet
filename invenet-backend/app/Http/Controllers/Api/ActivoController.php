@@ -16,6 +16,7 @@ use App\Models\EstadoReporte;
 use App\Models\EstadoOrden;
 use App\Http\Requests\StoreActivosLoteRequest;
 use App\Services\HistorialActivoFormatter;
+use App\Services\CodigoInventarioService;
 
 class ActivoController extends Controller
 {
@@ -234,11 +235,21 @@ class ActivoController extends Controller
         );
     }
 
-    public function store(StoreActivoRequest $request)
-    {
+    public function store(
+    StoreActivoRequest $request,
+    CodigoInventarioService $codigoService
+    ) {
         $datos = $request->validated();
 
-        return DB::transaction(function () use ($datos) {
+        return DB::transaction(function () use (
+            $datos,
+            $codigoService
+        ) {
+
+            // Generar automáticamente el código de inventario.
+            $datos['codigo_inventario'] = $codigoService->generar(
+                $datos['categoria_id']
+            );
 
             // El activo comienza en estado Operativo.
             $estado = EstadoActivo::where(
@@ -248,9 +259,7 @@ class ActivoController extends Controller
 
             $caracteristicas = $datos['caracteristicas'] ?? [];
 
-            unset(
-                $datos['caracteristicas']
-            );
+            unset($datos['caracteristicas']);
 
             $datos['estado_id'] = $estado->id;
 
@@ -267,6 +276,7 @@ class ActivoController extends Controller
 
             $activo->caracteristicas()->sync($valores);
 
+            // Registrar el alta en el historial.
             HistorialActivo::create([
                 'activo_id' => $activo->id,
                 'usuario_id' => auth()->id(),
@@ -288,14 +298,20 @@ class ActivoController extends Controller
                     'caracteristicas'
                 ])
             ], 201);
-        });
+
+        }, 3);
     }
     
-    public function storeLote(StoreActivosLoteRequest $request)
-    {
+    public function storeLote(
+    StoreActivosLoteRequest $request,
+    CodigoInventarioService $codigoService
+    ) {
         $datos = $request->validated();
 
-        return DB::transaction(function () use ($datos) {
+        return DB::transaction(function () use (
+            $datos,
+            $codigoService
+        ) {
 
             $estado = EstadoActivo::where(
                 'nombre',
@@ -306,11 +322,18 @@ class ActivoController extends Controller
 
             foreach ($datos['activos'] as $datosActivo) {
 
-                $caracteristicas = $datosActivo['caracteristicas'] ?? [];
+                // Generar el código correspondiente a la categoría.
+                $datosActivo['codigo_inventario'] =
+                    $codigoService->generar(
+                        $datosActivo['categoria_id']
+                    );
+
+                $caracteristicas =
+                    $datosActivo['caracteristicas'] ?? [];
 
                 unset($datosActivo['caracteristicas']);
 
-                // El servidor asigna siempre el estado inicial.
+                // Asignar el estado inicial.
                 $datosActivo['estado_id'] = $estado->id;
 
                 $activo = Activo::create($datosActivo);
@@ -331,7 +354,8 @@ class ActivoController extends Controller
                     'activo_id' => $activo->id,
                     'usuario_id' => auth()->id(),
                     'tipo_evento' => 'ALTA',
-                    'descripcion' => 'Registro del activo mediante carga múltiple.',
+                    'descripcion' =>
+                        'Registro del activo mediante carga múltiple.',
                     'datos_anteriores' => null,
                     'datos_nuevos' => [
                         'activo' => $activo->toArray(),
@@ -350,7 +374,8 @@ class ActivoController extends Controller
                 'total_registrados' => count($activosRegistrados),
                 'activos' => $activosRegistrados,
             ], 201);
-        });
+
+        }, 3);
     }
 
     public function update(UpdateActivoRequest $request, Activo $activo) 

@@ -38,7 +38,6 @@ import CaracteristicasForm from "../components/CaracteristicasForm";
 // =====================================================
 
 const formularioInicial = {
-  codigo_inventario: "",
   ubicacion_id: "",
   fecha_ingreso: "",
   marca: "",
@@ -244,8 +243,6 @@ export default function ActivoEditar() {
         // =============================================
 
         setFormulario({
-          codigo_inventario:
-            datosActivo.codigo_inventario ?? "",
 
           ubicacion_id:
             String(datosActivo.ubicacion_id ?? ""),
@@ -411,9 +408,6 @@ export default function ActivoEditar() {
     // =============================================
 
     const datos = {
-      codigo_inventario:
-        formulario.codigo_inventario.trim(),
-
       ubicacion_id:
         Number(formulario.ubicacion_id),
 
@@ -448,8 +442,8 @@ export default function ActivoEditar() {
       // =============================================
 
       toast.success(
-        `El activo ${datos.codigo_inventario} fue actualizado correctamente.`
-      );
+      `El activo ${activo.codigo_inventario} fue actualizado correctamente.`
+    );
 
       // =============================================
       // NAVEGAR AL DETALLE
@@ -668,24 +662,22 @@ export default function ActivoEditar() {
               id="codigo_inventario"
               etiqueta="Código de inventario"
               icono={Hash}
-              obligatorio
-              error={errorCampo("codigo_inventario")}
+              descripcion="El código de inventario identifica permanentemente al activo y no puede modificarse."
             >
-              <input
-                id="codigo_inventario"
-                type="text"
-                required
-                maxLength={50}
-                className={clasesInput}
-                value={formulario.codigo_inventario}
-                onChange={(event) =>
-                  cambiarCampo(
-                    "codigo_inventario",
-                    event.target.value
-                  )
-                }
-                placeholder="Ingresá el código de inventario"
-              />
+              <div className="relative">
+                <input
+                  id="codigo_inventario"
+                  type="text"
+                  disabled
+                  value={activo.codigo_inventario ?? ""}
+                  className={`${clasesInput} pr-11`}
+                />
+
+                <LockKeyhole
+                  size={17}
+                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+              </div>
             </CampoFormulario>
 
             {/* CATEGORÍA */}

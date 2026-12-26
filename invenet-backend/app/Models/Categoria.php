@@ -10,6 +10,7 @@ class Categoria extends Model
 
     protected $fillable = [
         'nombre',
+        'prefijo',
         'descripcion',
         'activo',
     ];
@@ -18,6 +19,7 @@ class Categoria extends Model
     {
         return [
             'activo' => 'boolean',
+            'ultimo_correlativo' => 'integer',
         ];
     }
 

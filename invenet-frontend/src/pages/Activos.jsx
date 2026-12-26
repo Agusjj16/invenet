@@ -777,121 +777,138 @@ export default function Activos() {
     <div className="mx-auto w-full max-w-[1600px] space-y-5 pb-10">
 
       {/* =============================================
-          CAJA 1 - ENCABEZADO INSTITUCIONAL
-      ============================================= */}
+    CAJA 1 - ENCABEZADO INSTITUCIONAL RESPONSIVE
+============================================= */}
 
-      <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+<header className="w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-        <div className="h-1 bg-blue-700" />
+  {/* BARRA SUPERIOR */}
 
-        <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
+  <div className="h-1 bg-blue-700" />
 
-          {/* TÍTULO */}
+  <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5 lg:p-6 2xl:flex-row 2xl:flex-wrap 2xl:items-center 2xl:justify-between">
 
-          <div className="flex min-w-0 items-start gap-4">
+    {/* TÍTULO */}
 
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+    <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
 
-              <Database
-                size={27}
-                strokeWidth={1.7}
-              />
+      {/* ICONO */}
 
-            </div>
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 sm:h-14 sm:w-14 sm:rounded-2xl">
 
-            <div className="min-w-0">
+        <Database
+          strokeWidth={1.7}
+          className="h-6 w-6 sm:h-7 sm:w-7"
+        />
 
-              <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-blue-700">
-                Gestión institucional
-              </p>
+      </div>
 
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Gestión de activos
-              </h1>
+      {/* INFORMACIÓN */}
 
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500">
-                Consultá y administrá los equipos y recursos
-                tecnológicos del inventario institucional.
-              </p>
+      <div className="min-w-0">
 
-            </div>
+        <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700 sm:text-xs">
+          Gestión institucional
+        </p>
 
-          </div>
+        <h1 className="break-words text-xl font-bold tracking-tight text-slate-900 sm:text-2xl lg:text-3xl">
+          Gestión de activos
+        </h1>
 
-          {/* BOTONES DE ACCIÓN */}
+        <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-500 sm:mt-2 sm:text-sm">
+          Consultá y administrá los activos del inventario institucional.
+        </p>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
+      </div>
 
-            {/* ACTUALIZAR */}
+    </div>
 
-            <button
-              type="button"
-              onClick={actualizarInventario}
-              disabled={
-                consultando ||
-                cargandoFiltros ||
-                bloquearFiltros
-              }
-              className={botonSecundario}
-            >
-              <RefreshCw
-                size={17}
-                className={
-                  cargando || cargandoFiltros
-                    ? "animate-spin"
-                    : ""
-                }
-              />
+    {/* BOTONES DE ACCIÓN */}
 
-              {cargando
-                ? "Actualizando..."
-                : "Actualizar"}
-            </button>
+    <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap 2xl:w-auto 2xl:justify-end">
 
-            {/* ACTIVOS DADOS DE BAJA */}
+      {/* ACTUALIZAR */}
 
-            {puedeDarDeBaja && (
-              <Link
-                to="/activos/bajas"
-                className={botonSecundario}
-              >
-                <Archive size={17} />
+      <button
+        type="button"
+        onClick={actualizarInventario}
+        disabled={
+          consultando ||
+          cargandoFiltros ||
+          bloquearFiltros
+        }
+        className={`${botonSecundario} min-h-11 w-full justify-center xl:w-auto`}
+      >
+        <RefreshCw
+          size={17}
+          className={`shrink-0 ${
+            cargando || cargandoFiltros
+              ? "animate-spin"
+              : ""
+          }`}
+        />
 
-                Activos dados de baja
-              </Link>
-            )}
+        <span>
+          {cargando
+            ? "Actualizando..."
+            : "Actualizar"}
+        </span>
 
-            {/* REGISTRO MÚLTIPLE */}
+      </button>
 
-            {puedeCrear && (
-              <Link
-                to="/activos/lote"
-                className={botonSecundario}
-              >
-                <Layers size={17} />
+      {/* ACTIVOS DADOS DE BAJA */}
 
-                Registro múltiple
-              </Link>
-            )}
+      {puedeDarDeBaja && (
+        <Link
+          to="/activos/bajas"
+          className={`${botonSecundario} min-h-11 w-full justify-center xl:w-auto`}
+        >
+          <Archive
+            size={17}
+            className="shrink-0"
+          />
 
-            {/* NUEVO ACTIVO */}
+          <span>Activos dados de baja</span>
+        </Link>
+      )}
 
-            {puedeCrear && (
-              <Link
-                to="/activos/nuevo"
-                className={botonPrincipal}
-              >
-                <Plus size={18} />
+      {/* REGISTRO MÚLTIPLE */}
 
-                Nuevo activo
-              </Link>
-            )}
+      {puedeCrear && (
+        <Link
+          to="/activos/lote"
+          className={`${botonSecundario} min-h-11 w-full justify-center xl:w-auto`}
+        >
+          <Layers
+            size={17}
+            className="shrink-0"
+          />
 
-          </div>
+          <span>Registro múltiple</span>
+        </Link>
+      )}
 
-        </div>
+      {/* NUEVO ACTIVO */}
 
-      </header>
+      {puedeCrear && (
+        <Link
+          to="/activos/nuevo"
+          className={`${botonPrincipal} min-h-11 w-full justify-center xl:w-auto`}
+        >
+          <Plus
+            size={18}
+            className="shrink-0"
+          />
+
+          <span>Nuevo activo</span>
+        </Link>
+      )}
+
+    </div>
+
+  </div>
+
+</header>
 
       {/* =============================================
           CAJA 2 - INVENTARIO DE ACTIVOS

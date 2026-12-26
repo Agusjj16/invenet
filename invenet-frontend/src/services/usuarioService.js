@@ -21,6 +21,12 @@ export const crearUsuario = async (datos) => {
   return respuesta.data;
 };
 
+// Consultar roles disponibles
+export const obtenerRoles = async () => {
+  const respuesta = await api.get("/api/roles");
+  return respuesta.data;
+}
+
 // Actualizar datos personales
 export const actualizarUsuario = async (id, datos) => {
   const respuesta = await api.put(

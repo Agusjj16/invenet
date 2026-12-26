@@ -40,7 +40,7 @@ import {
   cambiarRolUsuario,
   desactivarUsuario,
   obtenerUsuario,
-  obtenerUsuarios,
+  obtenerRoles,
 } from "../services/usuarioService";
 
 // =====================================================
@@ -152,19 +152,6 @@ function obtenerIdRol(usuario) {
   return id == null ? "" : String(id);
 }
 
-function extraerUsuarios(respuesta) {
-  if (Array.isArray(respuesta)) {
-    return respuesta;
-  }
-
-  if (Array.isArray(respuesta?.data)) {
-    return respuesta.data;
-  }
-
-  throw new Error(
-    "La respuesta de usuarios no tiene un formato válido."
-  );
-}
 
 function extraerUsuarioActualizado(respuesta) {
   if (respuesta?.user?.id) {
@@ -539,110 +526,79 @@ export default function UsuarioDetalle() {
   }, [cargarUsuario]);
 
   // =====================================================
-  // CARGAR ROLES
-  // =====================================================
+// CARGAR ROLES
+// =====================================================
 
-  const rolActualId = obtenerIdRol(usuario);
-  const rolActualNombre = usuario?.rol?.nombre;
+const rolActualId = obtenerIdRol(usuario);
 
-  const cargarRoles = useCallback(async () => {
-    if (!puedeCambiarRol) {
+const cargarRoles = useCallback(async () => {
+  if (!puedeCambiarRol) {
+    return;
+  }
+
+  const solicitud = ++solicitudRolesRef.current;
+
+  setCargandoRoles(true);
+  setErrorRoles("");
+
+  try {
+    const respuesta = await obtenerRoles();
+
+    if (!Array.isArray(respuesta)) {
+      throw new Error(
+        "La respuesta de roles no tiene un formato válido."
+      );
+    }
+
+    if (
+      !montadoRef.current ||
+      solicitud !== solicitudRolesRef.current
+    ) {
       return;
     }
 
-    const solicitud = ++solicitudRolesRef.current;
+    setRoles(respuesta);
 
-    setCargandoRoles(true);
-    setErrorRoles("");
-
-    try {
-      const respuesta = await obtenerUsuarios();
-      const usuarios = extraerUsuarios(respuesta);
-
-      const mapa = new Map();
-
-      usuarios.forEach((registro) => {
-        const rol = registro?.rol;
-
-        if (
-          rol?.id != null &&
-          rol?.nombre
-        ) {
-          mapa.set(String(rol.id), {
-            id: rol.id,
-            nombre: rol.nombre,
-          });
-        }
-      });
-
-      // Mantener visible el rol actual aunque
-      // no aparezca en la consulta de usuarios.
-      if (
-        rolActualId &&
-        rolActualNombre
-      ) {
-        mapa.set(rolActualId, {
-          id: rolActualId,
-          nombre: rolActualNombre,
-        });
-      }
-
-      const disponibles = Array.from(
-        mapa.values()
-      ).sort((a, b) =>
-        a.nombre.localeCompare(b.nombre, "es")
-      );
-
-      if (
-        !montadoRef.current ||
-        solicitud !== solicitudRolesRef.current
-      ) {
-        return;
-      }
-
-      setRoles(disponibles);
-
-      if (!disponibles.length) {
-        setErrorRoles(
-          "No se encontraron roles disponibles."
-        );
-      }
-    } catch (err) {
-      console.error(
-        "Error al cargar roles:",
-        err
-      );
-
-      if (
-        !montadoRef.current ||
-        solicitud !== solicitudRolesRef.current
-      ) {
-        return;
-      }
-
+    if (respuesta.length === 0) {
       setErrorRoles(
-        obtenerMensajeError(
-          err,
-          "No se pudieron consultar los roles."
-        )
+        "No se encontraron roles disponibles."
       );
-    } finally {
-      if (
-        montadoRef.current &&
-        solicitud === solicitudRolesRef.current
-      ) {
-        setCargandoRoles(false);
-      }
     }
-  }, [
-    puedeCambiarRol,
-    rolActualId,
-    rolActualNombre,
-  ]);
+  } catch (err) {
+    console.error(
+      "Error al cargar roles:",
+      err
+    );
 
-  useEffect(() => {
-    cargarRoles();
-  }, [cargarRoles]);
+    if (
+      !montadoRef.current ||
+      solicitud !== solicitudRolesRef.current
+    ) {
+      return;
+    }
+
+    setRoles([]);
+
+    setErrorRoles(
+      obtenerMensajeError(
+        err,
+        "No se pudieron consultar los roles."
+      )
+    );
+  } finally {
+    if (
+      montadoRef.current &&
+      solicitud === solicitudRolesRef.current
+    ) {
+      setCargandoRoles(false);
+    }
+  }
+}, [puedeCambiarRol]);
+
+useEffect(() => {
+  cargarRoles();
+}, [cargarRoles]);
+
 
   // =====================================================
   // EDICIÓN DE DATOS

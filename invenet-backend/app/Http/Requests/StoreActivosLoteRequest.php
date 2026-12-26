@@ -20,12 +20,9 @@ class StoreActivosLoteRequest extends FormRequest
         return [
             'activos' => ['required', 'array', 'min:1', 'max:100'],
 
+            // Los códigos de inventario los genera el servidor.
             'activos.*.codigo_inventario' => [
-                'required',
-                'string',
-                'max:50',
-                'distinct',
-                Rule::unique('activos', 'codigo_inventario'),
+                'prohibited'
             ],
 
             'activos.*.categoria_id' => [

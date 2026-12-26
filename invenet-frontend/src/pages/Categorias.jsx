@@ -43,6 +43,7 @@ import {
 
 const formularioInicial = {
   nombre: "",
+  prefijo: "",
   descripcion: "",
 };
 
@@ -271,6 +272,7 @@ export default function Categorias() {
         !termino ||
         [
           categoria.nombre,
+          categoria.prefijo,
           categoria.descripcion,
         ]
           .filter(Boolean)
@@ -351,9 +353,10 @@ export default function Categorias() {
     setCategoriaEditando(categoria);
 
     setFormulario({
-      nombre: categoria.nombre ?? "",
-      descripcion: categoria.descripcion ?? "",
-    });
+    nombre: categoria.nombre ?? "",
+    prefijo: categoria.prefijo ?? "",
+    descripcion: categoria.descripcion ?? "",
+  });
 
     setErroresCampos({});
     setModalAbierto(true);
@@ -382,18 +385,23 @@ export default function Categorias() {
   // =====================================================
 
   const manejarCambio = (event) => {
-    const { name, value } = event.target;
+  const { name, value } = event.target;
 
-    setFormulario((anterior) => ({
-      ...anterior,
-      [name]: value,
-    }));
+  const nuevoValor =
+    name === "prefijo"
+      ? value.toUpperCase().replace(/[^A-Z0-9]/g, "")
+      : value;
 
-    setErroresCampos((anterior) => ({
-      ...anterior,
-      [name]: "",
-    }));
-  };
+  setFormulario((anterior) => ({
+    ...anterior,
+    [name]: nuevoValor,
+  }));
+
+  setErroresCampos((anterior) => ({
+    ...anterior,
+    [name]: "",
+  }));
+};
 
   const validarFormulario = () => {
     const errores = {};
@@ -407,6 +415,18 @@ export default function Categorias() {
       errores.nombre =
         "El nombre no puede superar los 100 caracteres.";
     }
+
+    if (!categoriaEditando) {
+    if (!formulario.prefijo.trim()) {
+      errores.prefijo =
+        "Ingresá el prefijo de la categoría.";
+    } else if (
+      !/^[A-Z0-9]{1,10}$/.test(formulario.prefijo)
+    ) {
+      errores.prefijo =
+        "El prefijo debe contener entre 1 y 10 letras o números.";
+    }
+  }
 
     if (
       formulario.descripcion.length > 255
@@ -450,8 +470,11 @@ export default function Categorias() {
 
     const datos = {
       nombre: formulario.nombre.trim(),
-      descripcion:
-        formulario.descripcion.trim() || null,
+      descripcion: formulario.descripcion.trim() || null,
+
+      ...(!esEdicion && {
+        prefijo: formulario.prefijo.trim(),
+      }),
     };
 
     try {
@@ -1024,12 +1047,74 @@ export default function Categorias() {
                               {categoria.nombre}
                             </p>
 
-                            <p className="mt-1 text-xs text-slate-400">
-                              ID #{categoria.id}
-                            </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                              <span className="text-xs text-slate-400">
+                                ID #{categoria.id}
+                              </span>
+
+                              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                                {categoria.prefijo}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </td>
+
+                      {/* PREFIJO */}
+
+                      <div>
+                        <label
+                          htmlFor="prefijo-categoria"
+                          className="mb-2 block text-sm font-semibold text-slate-700"
+                        >
+                          Prefijo de inventario
+
+                          <span className="ml-1 text-red-500">
+                            *
+                          </span>
+                        </label>
+
+                        <input
+                          id="prefijo-categoria"
+                          name="prefijo"
+                          type="text"
+                          value={formulario.prefijo}
+                          onChange={manejarCambio}
+                          maxLength={10}
+                          disabled={guardando || Boolean(categoriaEditando)}
+                          placeholder="Ej.: CPU, MON, PRO"
+                          aria-invalid={Boolean(erroresCampos.prefijo)}
+                          className={`${estiloCampo} uppercase ${
+                            erroresCampos.prefijo
+                              ? "border-red-300 focus:border-red-400"
+                              : ""
+                          }`}
+                        />
+
+                        {erroresCampos.prefijo ? (
+                          <p className="mt-1.5 text-xs font-medium text-red-600">
+                            {erroresCampos.prefijo}
+                          </p>
+                        ) : (
+                          <p className="mt-1.5 text-xs text-slate-500">
+                            {categoriaEditando
+                              ? "El prefijo no puede modificarse una vez creada la categoría."
+                              : "Se utilizará para generar automáticamente los códigos de inventario."}
+                          </p>
+                        )}
+
+                        {!categoriaEditando && formulario.prefijo && (
+                          <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+                            <p className="text-xs font-medium text-blue-600">
+                              Ejemplo de código de inventario
+                            </p>
+
+                            <p className="mt-1 font-bold text-blue-800">
+                              {formulario.prefijo}-0001
+                            </p>
+                          </div>
+                        )}
+                      </div>
 
                       {/* DESCRIPCIÓN */}
 

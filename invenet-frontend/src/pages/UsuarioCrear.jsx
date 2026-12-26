@@ -32,7 +32,7 @@ import {
 
 import {
   crearUsuario,
-  obtenerUsuarios,
+  obtenerRoles,
 } from "../services/usuarioService";
 
 import { useFeedback } from "../context/FeedbackContext";
@@ -149,19 +149,6 @@ function normalizarErroresLaravel(errores) {
   return resultado;
 }
 
-function extraerUsuarios(respuesta) {
-  if (Array.isArray(respuesta)) {
-    return respuesta;
-  }
-
-  if (Array.isArray(respuesta?.data)) {
-    return respuesta.data;
-  }
-
-  throw new Error(
-    "El servidor devolvió un formato de usuarios no válido."
-  );
-}
 
 // =====================================================
 // COMPONENTE: CAMPO DE FORMULARIO
@@ -325,108 +312,84 @@ export default function UsuarioCrear() {
   // =====================================================
 
   const cargarRoles = useCallback(async () => {
-    const numeroSolicitud =
-      ++solicitudRolesRef.current;
+  const numeroSolicitud = ++solicitudRolesRef.current;
 
-    if (montadoRef.current) {
-      setCargandoRoles(true);
-      setErrorRoles("");
+  if (montadoRef.current) {
+    setCargandoRoles(true);
+    setErrorRoles("");
+  }
+
+  try {
+    const respuesta = await obtenerRoles();
+
+    if (!Array.isArray(respuesta)) {
+      throw new Error(
+        "El servidor devolvió un formato de roles no válido."
+      );
     }
 
-    try {
-      const respuesta = await obtenerUsuarios();
+    const rolesEncontrados = respuesta;
 
-      const usuarios = extraerUsuarios(respuesta);
+    if (
+      !montadoRef.current ||
+      numeroSolicitud !== solicitudRolesRef.current
+    ) {
+      return;
+    }
 
-      const mapaRoles = new Map();
+    setRoles(rolesEncontrados);
 
-      usuarios.forEach((usuario) => {
-        const rol = usuario?.rol;
+    // Evitar que quede seleccionado un rol no disponible.
+    setFormulario((anterior) => {
+      if (!anterior.rol_id) {
+        return anterior;
+      }
 
-        if (
-          rol?.id != null &&
-          rol?.nombre &&
-          !mapaRoles.has(String(rol.id))
-        ) {
-          mapaRoles.set(String(rol.id), {
-            id: rol.id,
-            nombre: rol.nombre,
-          });
-        }
-      });
-
-      const rolesEncontrados = Array.from(
-        mapaRoles.values()
-      ).sort((a, b) =>
-        a.nombre.localeCompare(b.nombre, "es")
+      const sigueDisponible = rolesEncontrados.some(
+        (rol) =>
+          String(rol.id) === String(anterior.rol_id)
       );
 
-      if (
-        !montadoRef.current ||
-        numeroSolicitud !== solicitudRolesRef.current
-      ) {
-        return;
-      }
+      return sigueDisponible
+        ? anterior
+        : {
+            ...anterior,
+            rol_id: "",
+          };
+    });
 
-      setRoles(rolesEncontrados);
-
-      // Evitar que quede seleccionado un rol que
-      // ya no aparece entre los disponibles.
-      setFormulario((anterior) => {
-        if (!anterior.rol_id) {
-          return anterior;
-        }
-
-        const sigueDisponible =
-          rolesEncontrados.some(
-            (rol) =>
-              String(rol.id) ===
-              String(anterior.rol_id)
-          );
-
-        return sigueDisponible
-          ? anterior
-          : {
-              ...anterior,
-              rol_id: "",
-            };
-      });
-
-      if (rolesEncontrados.length === 0) {
-        setErrorRoles(
-          "No se encontraron roles disponibles entre los usuarios registrados."
-        );
-      }
-    } catch (err) {
-      console.error(
-        "Error al consultar los roles:",
-        err
-      );
-
-      if (
-        !montadoRef.current ||
-        numeroSolicitud !== solicitudRolesRef.current
-      ) {
-        return;
-      }
-
-      setRoles([]);
-
+    if (rolesEncontrados.length === 0) {
       setErrorRoles(
-        obtenerMensajeError(
-          err,
-          "No se pudieron cargar los roles."
-        )
+        "No se encontraron roles disponibles en el sistema."
       );
-    } finally {
-      if (
-        montadoRef.current &&
-        numeroSolicitud === solicitudRolesRef.current
-      ) {
-        setCargandoRoles(false);
-      }
     }
-  }, []);
+  } catch (err) {
+    console.error("Error al consultar los roles:", err);
+
+    if (
+      !montadoRef.current ||
+      numeroSolicitud !== solicitudRolesRef.current
+    ) {
+      return;
+    }
+
+    setRoles([]);
+
+    setErrorRoles(
+      obtenerMensajeError(
+        err,
+        "No se pudieron cargar los roles."
+      )
+    );
+  } finally {
+    if (
+      montadoRef.current &&
+      numeroSolicitud === solicitudRolesRef.current
+    ) {
+      setCargandoRoles(false);
+    }
+  }
+}, []);
 
   useEffect(() => {
     cargarRoles();

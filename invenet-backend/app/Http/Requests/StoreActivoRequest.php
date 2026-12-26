@@ -19,13 +19,12 @@ class StoreActivoRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // El código de inventario lo genera el servidor.
             'codigo_inventario' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('activos', 'codigo_inventario')
+                'prohibited'
+                
             ],
-
+            
             'categoria_id' => [
                 'required',
                 'integer',

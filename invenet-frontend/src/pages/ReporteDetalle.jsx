@@ -415,7 +415,7 @@ export default function ReporteDetalle() {
           ? `¿Querés cerrar el reporte #${reporteId}? ` +
             `El estado cambiará de "${estadoAnterior}" a "Cerrado". ` +
             "Si se cierra sin reparación, el sistema actualizará " +
-            "el estado del activo según las reglas del backend."
+            "el estado del activo a operativo"
           : `¿Querés cambiar el estado del reporte #${reporteId} ` +
             `de "${estadoAnterior}" a "${estado.nombre}"?`,
 

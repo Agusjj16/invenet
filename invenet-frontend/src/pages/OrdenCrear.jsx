@@ -818,7 +818,7 @@ export default function OrdenCrear() {
           `¿Querés crear una orden para el reporte #${reporteId} ` +
           `y asignarla a ${nombreCompleto(tecnicoSeleccionado)}? ` +
           "El reporte será derivado a reparación y el activo " +
-          "pasará al estado correspondiente según las reglas del sistema.",
+          "pasará del estado con anomalía a en reparación",
 
         textoConfirmar: "Crear orden",
 

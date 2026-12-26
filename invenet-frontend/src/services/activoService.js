@@ -91,3 +91,18 @@ export const obtenerActivosReportables = async (params = {}) => {
 
   return response.data;
 };
+
+// Consultar los próximos códigos de inventario.
+export const obtenerProximosCodigos = async (
+  categoriaId,
+  cantidad = 1
+) => {
+  const response = await api.get(
+    `/api/categorias/${categoriaId}/proximos-codigos`,
+    {
+      params: { cantidad },
+    }
+  );
+
+  return response.data;
+};

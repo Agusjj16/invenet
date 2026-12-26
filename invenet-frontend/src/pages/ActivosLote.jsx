@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 
 import { crearActivosLote } from "../services/activoService";
+import useCodigosInventario from "../hooks/useCodigosInventario";
 
 import {
   obtenerCategorias,
@@ -54,7 +55,6 @@ let siguienteId = 1;
 
 const nuevaFila = () => ({
   idLocal: siguienteId++,
-  codigo_inventario: "",
   numero_serie: "",
   ubicacion_id: "",
   marca: "",
@@ -176,6 +176,14 @@ export default function ActivosLote() {
   const [fechaIngreso, setFechaIngreso] = useState(hoy());
 
   const [filas, setFilas] = useState(() => [nuevaFila()]);
+  const {
+    codigos,
+    cargando: cargandoCodigos,
+    error: errorCodigos,
+  } = useCodigosInventario(
+    categoriaId,
+    filas.length
+  );
 
   const [filasExpandidas, setFilasExpandidas] = useState(
     () => [filas[0].idLocal]
@@ -525,7 +533,7 @@ export default function ActivosLote() {
     limpiarErroresEstructura();
 
     toast.info(
-      "Equipo duplicado. Completá su código de inventario y número de serie."
+      "Equipo duplicado. Completá su ubicación y número de serie."
     );
   };
 
@@ -548,9 +556,9 @@ export default function ActivosLote() {
 
     const confirmado = await confirmar({
       titulo: "¿Quitar equipo del lote?",
-      mensaje: fila.codigo_inventario.trim()
-        ? `¿Querés quitar el equipo "${fila.codigo_inventario.trim()}" del registro múltiple? Los datos cargados para este equipo se perderán.`
-        : `¿Querés quitar el equipo ${indice + 1} del registro múltiple? Los datos cargados para este equipo se perderán.`,
+      mensaje: `¿Querés quitar el equipo ${
+        codigos[indice] || indice + 1
+      } del registro múltiple? Los datos cargados para este equipo se perderán.`,
       textoConfirmar: "Quitar equipo",
       textoCancelar: "Cancelar",
       variante: "danger",
@@ -653,8 +661,6 @@ export default function ActivosLote() {
     setErrores({});
 
     const activos = filas.map((fila) => ({
-      codigo_inventario:
-        fila.codigo_inventario.trim(),
 
       categoria_id:
         Number(categoriaId),
@@ -1133,8 +1139,8 @@ export default function ActivosLote() {
                       </div>
 
                       <p className="mt-1 truncate text-xs text-slate-500">
-                        {fila.codigo_inventario.trim() ||
-                          "Código pendiente de completar"}
+                        {codigos[indice] ||
+                          "Código pendiente de asignación"}
                       </p>
                     </div>
 
@@ -1193,29 +1199,27 @@ export default function ActivosLote() {
                     id={`codigo-${fila.idLocal}`}
                     etiqueta="Código de inventario"
                     icono={Hash}
-                    obligatorio
-                    error={errorCampo(
-                      indice,
-                      "codigo_inventario"
-                    )}
                   >
                     <input
                       id={`codigo-${fila.idLocal}`}
                       type="text"
-                      required
-                      maxLength={50}
-                      disabled={guardando}
-                      value={fila.codigo_inventario}
-                      onChange={(event) =>
-                        actualizarFila(
-                          fila.idLocal,
-                          "codigo_inventario",
-                          event.target.value
-                        )
+                      readOnly
+                      value={codigos[indice] ?? ""}
+                      placeholder={
+                        !categoriaId
+                          ? "Seleccioná una categoría"
+                          : cargandoCodigos
+                          ? "Consultando código..."
+                          : "Se asignará al guardar"
                       }
-                      placeholder="Ej: INV-0201"
-                      className={clasesInput}
+                      className={`${clasesInput} cursor-default bg-slate-50 font-semibold text-blue-700`}
                     />
+
+                    {errorCodigos && (
+                      <p className="mt-1 text-xs text-amber-600">
+                        Se generará al guardar.
+                      </p>
+                    )}
                   </CampoFormulario>
 
                   {/* UBICACIÓN INDIVIDUAL */}

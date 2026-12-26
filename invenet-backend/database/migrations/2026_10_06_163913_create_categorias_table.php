@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('categorias', function (Blueprint $table) {
@@ -17,7 +14,12 @@ return new class extends Migration
 
             $table->string('nombre', 100)->unique();
 
+            $table->string('prefijo', 10)->unique();
+
             $table->string('descripcion', 255)->nullable();
+
+            $table->unsignedBigInteger('ultimo_correlativo')
+                ->default(0);
 
             $table->boolean('activo')->default(true);
 
@@ -25,9 +27,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('categorias');

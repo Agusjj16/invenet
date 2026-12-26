@@ -54,6 +54,9 @@ Route::middleware(['auth:sanctum','usuario.activo'])->group(function () {
     Route::get('/usuarios/{usuario}', [UsuarioController::class, 'show'])
         ->middleware('permiso:usuarios.ver');
 
+    Route::get('/roles', [UsuarioController::class, 'roles'])
+        ->middleware('permiso:usuarios.ver');
+
     // Crear usuario
     Route::post('/usuarios', [UsuarioController::class, 'store'])
         ->middleware('permiso:usuarios.crear');
@@ -78,6 +81,9 @@ Route::middleware(['auth:sanctum','usuario.activo'])->group(function () {
 
     Route::get('/categorias', [CategoriaController::class, 'index'])
         ->middleware('permiso:activos.ver');
+
+    Route::get('/categorias/{categoria}/proximos-codigos', [CategoriaController::class, 'proximosCodigos'])
+        ->middleware('permiso:activos.crear');
     
     Route::get('/categorias/todas', [CategoriaController::class, 'todas'])
         ->middleware('permiso:catalogos.gestionar');

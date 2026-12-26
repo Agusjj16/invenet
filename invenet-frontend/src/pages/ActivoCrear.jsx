@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { crearActivo } from "../services/activoService";
+import useCodigosInventario from "../hooks/useCodigosInventario";
 
 import {
   obtenerCategorias,
@@ -37,7 +38,6 @@ import CaracteristicasForm from "../components/CaracteristicasForm";
 // =====================================================
 
 const formularioInicial = {
-  codigo_inventario: "",
   categoria_id: "",
   ubicacion_id: "",
   fecha_ingreso: new Date().toLocaleDateString("en-CA"),
@@ -154,6 +154,15 @@ export default function ActivoCrear() {
   const [formulario, setFormulario] =
     useState(formularioInicial);
 
+  const {
+    codigos,
+    cargando: cargandoCodigo,
+    error: errorCodigo,
+    recargar: recargarCodigo,
+  } = useCodigosInventario(formulario.categoria_id);
+
+  const codigoEstimado = codigos[0] ?? "";
+
   const [categorias, setCategorias] = useState([]);
   const [ubicaciones, setUbicaciones] = useState([]);
   const [caracteristicas, setCaracteristicas] =
@@ -194,8 +203,6 @@ export default function ActivoCrear() {
   // Evita envíos duplicados antes de que React
   // actualice visualmente el estado de guardado.
   const guardandoRef = useRef(false);
-
-  const codigoInputRef = useRef(null);
 
   // =====================================================
   // CARGAR CATEGORÍAS Y UBICACIONES
@@ -420,8 +427,6 @@ export default function ActivoCrear() {
     setErrores({});
 
     const datos = {
-      codigo_inventario:
-        formulario.codigo_inventario.trim(),
 
       categoria_id: Number(formulario.categoria_id),
 
@@ -448,6 +453,8 @@ export default function ActivoCrear() {
       // =============================================
 
       const respuesta = await crearActivo(datos);
+      const codigoRegistrado =
+    respuesta.activo?.codigo_inventario ?? "";
 
       const nuevoId = respuesta.activo?.id;
 
@@ -458,22 +465,16 @@ export default function ActivoCrear() {
       if (modoGuardado === "otro") {
         setFormulario((anterior) => ({
           ...anterior,
-
-          // Estos campos deben ser únicos.
-          codigo_inventario: "",
           numero_serie: "",
         }));
 
-        // Se conservan categoría, ubicación,
-        // fecha, marca, modelo, observaciones
-        // y características técnicas.
         setErrores({});
 
-        toast.success(
-          `El activo ${datos.codigo_inventario} fue registrado correctamente. Podés continuar con el siguiente equipo.`
-        );
+        recargarCodigo();
 
-        codigoInputRef.current?.focus();
+        toast.success(
+          `El activo ${codigoRegistrado} fue registrado correctamente. Podés continuar con el siguiente equipo.`
+        );
 
         return;
       }
@@ -483,7 +484,7 @@ export default function ActivoCrear() {
       // =============================================
 
       toast.success(
-        `El activo ${datos.codigo_inventario} fue registrado correctamente.`
+        `El activo ${codigoRegistrado} fue registrado correctamente.`
       );
 
       if (nuevoId) {
@@ -691,25 +692,32 @@ export default function ActivoCrear() {
             {/* CÓDIGO DE INVENTARIO */}
 
             <CampoFormulario
+            id="codigo_inventario"
+            etiqueta="Código de inventario"
+            icono={Hash}
+            descripcion="El código definitivo se asignará al registrar el activo."
+          >
+            <input
               id="codigo_inventario"
-              etiqueta="Código de inventario"
-              icono={Hash}
-              obligatorio
-              error={errorCampo("codigo_inventario")}
-            >
-              <input
-                ref={codigoInputRef}
-                id="codigo_inventario"
-                name="codigo_inventario"
-                type="text"
-                value={formulario.codigo_inventario}
-                onChange={cambiarCampo}
-                required
-                maxLength={50}
-                placeholder="Ej: INV-0007"
-                className={clasesInput}
-              />
-            </CampoFormulario>
+              type="text"
+              value={codigoEstimado}
+              readOnly
+              placeholder={
+                !formulario.categoria_id
+                  ? "Seleccioná una categoría"
+                  : cargandoCodigo
+                  ? "Generando vista previa..."
+                  : "Se asignará al guardar"
+              }
+              className={`${clasesInput} cursor-default bg-slate-50 font-semibold text-blue-700`}
+            />
+
+            {errorCodigo && (
+              <p className="mt-2 text-xs text-amber-600">
+                {errorCodigo} El sistema lo generará al guardar.
+              </p>
+            )}
+          </CampoFormulario>
 
             {/* CATEGORÍA */}
 
@@ -1018,6 +1026,7 @@ export default function ActivoCrear() {
               </button>
 
               {/* GUARDAR Y REGISTRAR OTRO */}
+
 
               <button
                 type="submit"

@@ -20,14 +20,8 @@ class UpdateActivoRequest extends FormRequest
         $activo = $this->route('activo');
 
         return [
-            'codigo_inventario' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('activos', 'codigo_inventario')
-                    ->ignore($activo->id)
-            ],
+            // El código de inventario no puede modificarse.
+            'codigo_inventario' => ['missing'],
 
             // Por ahora no permitimos cambiar la categoría.
             'categoria_id' => ['prohibited'],

@@ -1184,8 +1184,6 @@ export default function OrdenDetalle() {
           activo?.codigo_inventario ?? ""
         } fue reparado correctamente? ` +
         `Se finalizará la orden #${orden.id}, ` +
-        "se cerrará el reporte asociado y el activo " +
-        "volverá al estado operativo según las reglas del sistema. " +
         "Después no podrás seguir editando el trabajo de esta orden.",
 
       textoConfirmar: "Finalizar reparación",

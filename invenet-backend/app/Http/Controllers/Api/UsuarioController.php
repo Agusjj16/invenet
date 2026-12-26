@@ -44,6 +44,16 @@ class UsuarioController extends Controller
         ], 201);
     }
 
+    // Consultar roles disponibles
+    public function roles()
+    {
+        $roles = Rol::select('id', 'nombre')
+            ->orderBy('nombre')
+            ->get();
+        
+        return response()->json($roles);
+    }
+
     // Actualizar un usuario
     public function update(
         UpdateUsuarioRequest $request,

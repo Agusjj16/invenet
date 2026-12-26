@@ -8,6 +8,7 @@ use App\Models\Categoria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Services\CodigoInventarioService;
 
 class CategoriaController extends Controller
 {
@@ -19,6 +20,39 @@ class CategoriaController extends Controller
                 ->orderBy('nombre')
                 ->get()
         );
+    }
+
+    public function proximosCodigos(
+        Request $request,
+        Categoria $categoria,
+        CodigoInventarioService $codigoService
+    ) {
+        $datos = $request->validate([
+            'cantidad' => [
+                'sometimes',
+                'integer',
+                'min:1',
+                'max:100',
+            ],
+        ]);
+
+        if (!$categoria->activo) {
+            return response()->json([
+                'message' => 'La categoría seleccionada no está activa.',
+            ], 422);
+        }
+
+        $cantidad = $datos['cantidad'] ?? 1;
+
+        return response()->json([
+            'categoria_id' => $categoria->id,
+            'prefijo' => $categoria->prefijo,
+            'ultimo_correlativo' => $categoria->ultimo_correlativo,
+            'codigos' => $codigoService->previsualizar(
+                $categoria,
+                $cantidad
+            ),
+        ]);
     }
 
     // Catálogo completo para administración
@@ -38,6 +72,15 @@ class CategoriaController extends Controller
 
     public function store(Request $request)
     {
+        // Normalizar el prefijo de la categoría.
+        if (is_string($request->input('prefijo'))) {
+            $request->merge([
+                'prefijo' => strtoupper(
+                    trim($request->input('prefijo'))
+                ),
+            ]);
+        }
+
         $datos = $request->validate([
             'nombre' => [
                 'required',
@@ -45,23 +88,36 @@ class CategoriaController extends Controller
                 'max:100',
                 Rule::unique('categorias', 'nombre'),
             ],
+
+            'prefijo' => [
+                'required',
+                'string',
+                'max:10',
+                'regex:/\A[A-Z0-9]+\z/',
+                Rule::unique('categorias', 'prefijo'),
+            ],
+
             'descripcion' => [
                 'nullable',
                 'string',
                 'max:255',
             ],
+
+            'ultimo_correlativo' => ['missing'],
         ]);
 
         $categoria = Categoria::create($datos);
 
         return response()->json([
             'message' => 'Categoría creada correctamente.',
-            'categoria' => $categoria,
+            'categoria' => $categoria->fresh(),
         ], 201);
     }
 
-    public function update(Request $request, Categoria $categoria)
-    {
+    public function update(
+    Request $request,
+    Categoria $categoria
+    ) {
         $datos = $request->validate([
             'nombre' => [
                 'sometimes',
@@ -71,12 +127,17 @@ class CategoriaController extends Controller
                 Rule::unique('categorias', 'nombre')
                     ->ignore($categoria->id),
             ],
+
             'descripcion' => [
                 'sometimes',
                 'nullable',
                 'string',
                 'max:255',
             ],
+
+            // Estos atributos son administrados por el sistema.
+            'prefijo' => ['missing'],
+            'ultimo_correlativo' => ['missing'],
         ]);
 
         $categoria->update($datos);

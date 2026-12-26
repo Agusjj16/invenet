@@ -18,7 +18,7 @@ class RolSeeder extends Seeder
             ],
             [
                 'nombre' => 'Docente',
-                'descripcion' => 'Usuario habilitado para consultar activos y reportar anomalías',
+                'descripcion' => 'Usuario habilitado para reportar anomalías',
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
