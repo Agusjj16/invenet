@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -85,30 +86,9 @@ export function FeedbackProvider({ children }) {
         duracion,
       };
 
-      setToasts((anteriores) => {
-        const siguientes = [...anteriores, nuevoToast];
-
-        if (siguientes.length <= MAX_TOASTS) {
-          return siguientes;
-        }
-
-        const eliminados = siguientes.slice(
-          0,
-          siguientes.length - MAX_TOASTS
-        );
-
-        eliminados.forEach((toast) => {
-          const temporizador =
-            temporizadoresRef.current.get(toast.id);
-
-          if (temporizador) {
-            clearTimeout(temporizador);
-            temporizadoresRef.current.delete(toast.id);
-          }
-        });
-
-        return siguientes.slice(-MAX_TOASTS);
-      });
+      setToasts((anteriores) =>
+        [...anteriores, nuevoToast].slice(-MAX_TOASTS)
+      );
 
       if (duracion > 0) {
         const temporizador = setTimeout(() => {
@@ -124,24 +104,46 @@ export function FeedbackProvider({ children }) {
   );
 
   // =====================================================
-  // API DE TOAST
+  // LIMPIAR TEMPORIZADORES DE TOASTS ELIMINADOS
   // =====================================================
 
-  const toast = {
-    success: (mensaje, opciones) =>
-      mostrarToast("success", mensaje, opciones),
+  useEffect(() => {
+    const idsActivos = new Set(
+      toasts.map((toast) => toast.id)
+    );
 
-    error: (mensaje, opciones) =>
-      mostrarToast("error", mensaje, opciones),
+    temporizadoresRef.current.forEach(
+      (temporizador, id) => {
+        if (!idsActivos.has(id)) {
+          clearTimeout(temporizador);
+          temporizadoresRef.current.delete(id);
+        }
+      }
+    );
+  }, [toasts]);
 
-    warning: (mensaje, opciones) =>
-      mostrarToast("warning", mensaje, opciones),
+  // =====================================================
+  // API DE TOAST ESTABLE
+  // =====================================================
 
-    info: (mensaje, opciones) =>
-      mostrarToast("info", mensaje, opciones),
+  const toast = useMemo(
+    () => ({
+      success: (mensaje, opciones) =>
+        mostrarToast("success", mensaje, opciones),
 
-    dismiss: cerrarToast,
-  };
+      error: (mensaje, opciones) =>
+        mostrarToast("error", mensaje, opciones),
+
+      warning: (mensaje, opciones) =>
+        mostrarToast("warning", mensaje, opciones),
+
+      info: (mensaje, opciones) =>
+        mostrarToast("info", mensaje, opciones),
+
+      dismiss: cerrarToast,
+    }),
+    [mostrarToast, cerrarToast]
+  );
 
   // =====================================================
   // RESOLVER CONFIRMACIÓN
@@ -176,17 +178,33 @@ export function FeedbackProvider({ children }) {
 
       setConfirmacion({
         titulo: opciones.titulo ?? "Confirmar acción",
+
         mensaje:
           opciones.mensaje ??
           "¿Estás seguro de que querés continuar?",
+
         textoConfirmar:
           opciones.textoConfirmar ?? "Confirmar",
+
         textoCancelar:
           opciones.textoCancelar ?? "Cancelar",
+
         variante: opciones.variante ?? "primary",
       });
     });
   }, []);
+
+  // =====================================================
+  // ACCIONES DE CONFIRMACIÓN ESTABLES
+  // =====================================================
+
+  const aceptarConfirmacion = useCallback(() => {
+    resolverConfirmacion(true);
+  }, [resolverConfirmacion]);
+
+  const cancelarConfirmacion = useCallback(() => {
+    resolverConfirmacion(false);
+  }, [resolverConfirmacion]);
 
   // =====================================================
   // LIMPIEZA AL DESMONTAR
@@ -212,17 +230,24 @@ export function FeedbackProvider({ children }) {
   }, []);
 
   // =====================================================
+  // VALOR ESTABLE DEL CONTEXTO
+  // =====================================================
+
+  const valorContexto = useMemo(
+    () => ({
+      toast,
+      confirmar,
+      cerrarToast,
+    }),
+    [toast, confirmar, cerrarToast]
+  );
+
+  // =====================================================
   // RENDERIZADO
   // =====================================================
 
   return (
-    <FeedbackContext.Provider
-      value={{
-        toast,
-        confirmar,
-        cerrarToast,
-      }}
-    >
+    <FeedbackContext.Provider value={valorContexto}>
       {children}
 
       <ToastContainer
@@ -232,8 +257,8 @@ export function FeedbackProvider({ children }) {
 
       <ConfirmModal
         confirmacion={confirmacion}
-        onConfirmar={() => resolverConfirmacion(true)}
-        onCancelar={() => resolverConfirmacion(false)}
+        onConfirmar={aceptarConfirmacion}
+        onCancelar={cancelarConfirmacion}
       />
     </FeedbackContext.Provider>
   );

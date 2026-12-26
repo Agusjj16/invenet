@@ -118,6 +118,15 @@ class CategoriaController extends Controller
     Request $request,
     Categoria $categoria
     ) {
+        // Normalizar el prefijo recibido.
+        if (is_string($request->input('prefijo'))) {
+            $request->merge([
+                'prefijo' => strtoupper(
+                    trim($request->input('prefijo'))
+                ),
+            ]);
+        }
+
         $datos = $request->validate([
             'nombre' => [
                 'sometimes',
@@ -128,6 +137,16 @@ class CategoriaController extends Controller
                     ->ignore($categoria->id),
             ],
 
+            'prefijo' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:10',
+                'regex:/\A[A-Z0-9]+\z/',
+                Rule::unique('categorias', 'prefijo')
+                    ->ignore($categoria->id),
+            ],
+
             'descripcion' => [
                 'sometimes',
                 'nullable',
@@ -135,17 +154,27 @@ class CategoriaController extends Controller
                 'max:255',
             ],
 
-            // Estos atributos son administrados por el sistema.
-            'prefijo' => ['missing'],
+            // El correlativo es administrado por el sistema.
             'ultimo_correlativo' => ['missing'],
         ]);
 
-        $categoria->update($datos);
+        return DB::transaction(function () use (
+            $categoria,
+            $datos
+        ) {
+            // Bloquear la categoría durante la modificación.
+            $categoria = Categoria::whereKey($categoria->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        return response()->json([
-            'message' => 'Categoría actualizada correctamente.',
-            'categoria' => $categoria->fresh(),
-        ]);
+            // Actualizar únicamente los datos permitidos.
+            $categoria->update($datos);
+
+            return response()->json([
+                'message' => 'Categoría actualizada correctamente.',
+                'categoria' => $categoria->fresh(),
+            ]);
+        }, 3);
     }
 
     // Desactivar solo si no tiene activos asociados

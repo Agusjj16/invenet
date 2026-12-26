@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -142,10 +141,8 @@ export default function Categorias() {
   const [modalAbierto, setModalAbierto] =
     useState(false);
 
-  const [
-    categoriaEditando,
-    setCategoriaEditando,
-  ] = useState(null);
+  const [categoriaEditando, setCategoriaEditando] =
+    useState(null);
 
   const [formulario, setFormulario] =
     useState(formularioInicial);
@@ -153,26 +150,18 @@ export default function Categorias() {
   const [erroresCampos, setErroresCampos] =
     useState({});
 
-  // Error persistente exclusivo de la carga del listado.
   const [errorCarga, setErrorCarga] = useState("");
 
   // =====================================================
   // REFERENCIAS DE CONTROL
   // =====================================================
 
-  // Evita envíos duplicados antes de que React actualice
-  // el estado "guardando".
   const guardandoRef = useRef(false);
 
-  // Evita ejecutar dos cambios de estado simultáneos.
   const procesandoRef = useRef(false);
 
-  // Evita que una respuesta antigua sobrescriba
-  // una carga más reciente.
   const solicitudCargaRef = useRef(0);
 
-  // Permite invalidar solicitudes cuando se desmonta
-  // la pantalla.
   const montadoRef = useRef(false);
 
   // =====================================================
@@ -204,7 +193,9 @@ export default function Categorias() {
         }
 
         setCategorias(respuesta);
+
         return true;
+
       } catch (err) {
         if (
           !montadoRef.current ||
@@ -230,6 +221,7 @@ export default function Categorias() {
         }
 
         return false;
+
       } finally {
         if (
           montadoRef.current &&
@@ -257,6 +249,7 @@ export default function Categorias() {
       montadoRef.current = false;
       solicitudCargaRef.current += 1;
     };
+
   }, [cargarCategorias]);
 
   // =====================================================
@@ -293,6 +286,7 @@ export default function Categorias() {
         coincideEstado
       );
     });
+
   }, [
     categorias,
     busqueda,
@@ -317,7 +311,7 @@ export default function Categorias() {
     procesandoId !== null;
 
   // =====================================================
-  // ABRIR FORMULARIO
+  // ABRIR FORMULARIO DE CREACIÓN
   // =====================================================
 
   const abrirCrear = () => {
@@ -340,6 +334,10 @@ export default function Categorias() {
     setModalAbierto(true);
   };
 
+  // =====================================================
+  // ABRIR FORMULARIO DE EDICIÓN
+  // =====================================================
+
   const abrirEditar = (categoria) => {
     if (
       !puedeGestionar ||
@@ -353,14 +351,18 @@ export default function Categorias() {
     setCategoriaEditando(categoria);
 
     setFormulario({
-    nombre: categoria.nombre ?? "",
-    prefijo: categoria.prefijo ?? "",
-    descripcion: categoria.descripcion ?? "",
-  });
+      nombre: categoria.nombre ?? "",
+      prefijo: categoria.prefijo ?? "",
+      descripcion: categoria.descripcion ?? "",
+    });
 
     setErroresCampos({});
     setModalAbierto(true);
   };
+
+  // =====================================================
+  // CERRAR MODAL
+  // =====================================================
 
   const cerrarModal = () => {
     if (
@@ -381,34 +383,46 @@ export default function Categorias() {
   };
 
   // =====================================================
-  // FORMULARIO
+  // MANEJAR CAMBIOS DEL FORMULARIO
   // =====================================================
 
   const manejarCambio = (event) => {
-  const { name, value } = event.target;
+    const { name, value } = event.target;
 
-  const nuevoValor =
-    name === "prefijo"
-      ? value.toUpperCase().replace(/[^A-Z0-9]/g, "")
-      : value;
+    // El prefijo solamente admite letras
+    // mayúsculas y números.
 
-  setFormulario((anterior) => ({
-    ...anterior,
-    [name]: nuevoValor,
-  }));
+    const nuevoValor =
+      name === "prefijo"
+        ? value
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, "")
+        : value;
 
-  setErroresCampos((anterior) => ({
-    ...anterior,
-    [name]: "",
-  }));
-};
+    setFormulario((anterior) => ({
+      ...anterior,
+      [name]: nuevoValor,
+    }));
+
+    setErroresCampos((anterior) => ({
+      ...anterior,
+      [name]: "",
+    }));
+  };
+
+  // =====================================================
+  // VALIDAR FORMULARIO
+  // =====================================================
 
   const validarFormulario = () => {
     const errores = {};
 
+    // Validar nombre.
+
     if (!formulario.nombre.trim()) {
       errores.nombre =
         "Ingresá el nombre de la categoría.";
+
     } else if (
       formulario.nombre.trim().length > 100
     ) {
@@ -416,17 +430,23 @@ export default function Categorias() {
         "El nombre no puede superar los 100 caracteres.";
     }
 
-    if (!categoriaEditando) {
+    // Validar prefijo tanto en creación
+    // como en modificación.
+
     if (!formulario.prefijo.trim()) {
       errores.prefijo =
         "Ingresá el prefijo de la categoría.";
+
     } else if (
-      !/^[A-Z0-9]{1,10}$/.test(formulario.prefijo)
+      !/^[A-Z0-9]{1,10}$/.test(
+        formulario.prefijo
+      )
     ) {
       errores.prefijo =
         "El prefijo debe contener entre 1 y 10 letras o números.";
     }
-  }
+
+    // Validar descripción.
 
     if (
       formulario.descripcion.length > 255
@@ -460,6 +480,7 @@ export default function Categorias() {
       toast.warning(
         "Revisá los campos señalados antes de continuar."
       );
+
       return;
     }
 
@@ -468,13 +489,18 @@ export default function Categorias() {
 
     const esEdicion = Boolean(categoriaEditando);
 
+    // El prefijo se envía tanto al crear
+    // como al actualizar una categoría.
+
     const datos = {
       nombre: formulario.nombre.trim(),
-      descripcion: formulario.descripcion.trim() || null,
 
-      ...(!esEdicion && {
-        prefijo: formulario.prefijo.trim(),
-      }),
+      prefijo: formulario.prefijo
+        .trim()
+        .toUpperCase(),
+
+      descripcion:
+        formulario.descripcion.trim() || null,
     };
 
     try {
@@ -485,7 +511,8 @@ export default function Categorias() {
           )
         : await crearCategoria(datos);
 
-      // La operación se completó correctamente.
+      // Operación completada correctamente.
+
       setModalAbierto(false);
       setCategoriaEditando(null);
 
@@ -502,11 +529,12 @@ export default function Categorias() {
             : "Categoría creada correctamente.")
       );
 
-      // La recarga se maneja de forma independiente.
-      // Si falla, no se informa que falló el guardado.
+      // Actualizar el listado.
+
       await cargarCategorias({
         mostrarError: true,
       });
+
     } catch (err) {
       console.error(
         "Error al guardar categoría:",
@@ -514,6 +542,7 @@ export default function Categorias() {
       );
 
       const errores = erroresValidacion(err);
+
       const esValidacion =
         err.response?.status === 422;
 
@@ -523,6 +552,7 @@ export default function Categorias() {
         toast.warning(
           "Revisá los datos ingresados. Hay campos que requieren corrección."
         );
+
       } else {
         toast.error(
           mensajeError(
@@ -534,8 +564,9 @@ export default function Categorias() {
         );
       }
 
-      // Se mantiene abierto el formulario y se
-      // conservan los valores ingresados.
+      // Se conserva abierto el formulario
+      // con los valores ingresados.
+
     } finally {
       guardandoRef.current = false;
       setGuardando(false);
@@ -543,7 +574,7 @@ export default function Categorias() {
   };
 
   // =====================================================
-  // DESACTIVAR / REACTIVAR
+  // DESACTIVAR / REACTIVAR CATEGORÍA
   // =====================================================
 
   const solicitarCambioEstado = async (
@@ -584,8 +615,6 @@ export default function Categorias() {
 
     if (!aceptado) return;
 
-    // Evita que dos confirmaciones ejecuten
-    // simultáneamente cambios sobre categorías.
     if (
       guardandoRef.current ||
       procesandoRef.current
@@ -600,19 +629,6 @@ export default function Categorias() {
       const respuesta = esDesactivacion
         ? await desactivarCategoria(categoria.id)
         : await reactivarCategoria(categoria.id);
-
-      // Actualización inmediata del registro.
-      setCategorias((anteriores) =>
-        anteriores.map((item) =>
-          item.id === categoria.id
-            ? {
-                ...item,
-                activo: !esDesactivacion,
-              }
-            : item
-        )
-      );
-
       toast.success(
         respuesta?.message ||
           (esDesactivacion
@@ -620,10 +636,10 @@ export default function Categorias() {
             : "Categoría reactivada correctamente.")
       );
 
-      // Sin Toast de éxito por la recarga.
       await cargarCategorias({
         mostrarError: true,
       });
+
     } catch (err) {
       console.error(
         "Error al cambiar estado de categoría:",
@@ -638,6 +654,7 @@ export default function Categorias() {
             : "No se pudo reactivar la categoría."
         )
       );
+
     } finally {
       procesandoRef.current = false;
       setProcesandoId(null);
@@ -665,18 +682,22 @@ export default function Categorias() {
       ============================================= */}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
+
         <Link
           to="/catalogos"
           className={botonSecundario}
         >
           <ArrowLeft size={17} />
+
           Volver a catálogos
         </Link>
 
         <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-400">
           <Layers size={15} />
+
           Gestión de catálogos
         </span>
+
       </div>
 
       {/* =============================================
@@ -684,6 +705,7 @@ export default function Categorias() {
       ============================================= */}
 
       <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
         <div className="h-1 bg-blue-700" />
 
         <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
@@ -691,6 +713,7 @@ export default function Categorias() {
           {/* TÍTULO */}
 
           <div className="flex min-w-0 items-start gap-4">
+
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
               <Layers3
                 size={27}
@@ -699,6 +722,7 @@ export default function Categorias() {
             </div>
 
             <div className="min-w-0">
+
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-blue-700">
                 Administración de catálogos
               </p>
@@ -712,7 +736,9 @@ export default function Categorias() {
                 activos tecnológicos registrados
                 en Invenet.
               </p>
+
             </div>
+
           </div>
 
           {/* ACCIONES */}
@@ -741,6 +767,7 @@ export default function Categorias() {
               {cargando
                 ? "Actualizando..."
                 : "Actualizar"}
+
             </button>
 
             {puedeGestionar && (
@@ -753,11 +780,15 @@ export default function Categorias() {
                 className={botonPrincipal}
               >
                 <Plus size={18} />
+
                 Nueva categoría
               </button>
             )}
+
           </div>
+
         </div>
+
       </header>
 
       {/* =============================================
@@ -769,13 +800,16 @@ export default function Categorias() {
           role="alert"
           className="flex flex-col gap-4 rounded-xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
+
           <div className="flex items-start gap-3">
+
             <AlertCircle
               size={20}
               className="mt-0.5 shrink-0 text-red-600"
             />
 
             <div>
+
               <p className="text-sm font-semibold text-red-800">
                 No se pudo actualizar el listado
               </p>
@@ -783,7 +817,9 @@ export default function Categorias() {
               <p className="mt-1 text-sm leading-relaxed text-red-700">
                 {errorCarga}
               </p>
+
             </div>
+
           </div>
 
           <button
@@ -793,27 +829,33 @@ export default function Categorias() {
                 mostrarError: true,
               })
             }
-            disabled={cargando || operacionEnCurso}
+            disabled={
+              cargando || operacionEnCurso
+            }
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
           >
             <RefreshCw size={16} />
+
             Reintentar
           </button>
+
         </div>
       )}
 
       {/* =============================================
-          CAJA 2 - LISTADO
+          CAJA 2 - LISTADO DE CATEGORÍAS
       ============================================= */}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-        {/* ENCABEZADO */}
+        {/* ENCABEZADO DEL LISTADO */}
 
         <div className="border-b border-slate-100 p-5 sm:p-6">
+
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
 
             <div className="flex min-w-0 items-start gap-3">
+
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                 <Layers3
                   size={21}
@@ -822,6 +864,7 @@ export default function Categorias() {
               </div>
 
               <div className="min-w-0">
+
                 <h2 className="text-lg font-bold tracking-tight text-slate-900">
                   Listado de categorías
                 </h2>
@@ -830,12 +873,15 @@ export default function Categorias() {
                   Consultá y administrá las categorías
                   registradas en el sistema.
                 </p>
+
               </div>
+
             </div>
 
             {/* CONTADORES */}
 
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+
               <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800">
                 {totalCategorias} total
               </span>
@@ -847,11 +893,13 @@ export default function Categorias() {
               <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
                 {totalInactivas} inactivas
               </span>
+
             </div>
+
           </div>
 
           {/* =============================================
-              BÚSQUEDA Y FILTRO SELECT
+              BÚSQUEDA Y FILTROS
           ============================================= */}
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -859,6 +907,7 @@ export default function Categorias() {
             {/* BÚSQUEDA */}
 
             <div className="relative w-full sm:max-w-sm">
+
               <Search
                 size={18}
                 className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -870,15 +919,17 @@ export default function Categorias() {
                 onChange={(event) =>
                   setBusqueda(event.target.value)
                 }
-                placeholder="Buscar por nombre o descripción..."
+                placeholder="Buscar por nombre, prefijo o descripción..."
                 aria-label="Buscar categorías"
                 className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
+
             </div>
 
-            {/* FILTRO SELECT */}
+            {/* FILTRO POR ESTADO */}
 
             <div className="relative w-full sm:w-52">
+
               <select
                 id="filtro-estado-categorias"
                 value={filtroEstado}
@@ -905,6 +956,7 @@ export default function Categorias() {
                 size={17}
                 className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
               />
+
             </div>
 
             {/* LIMPIAR FILTROS */}
@@ -920,29 +972,41 @@ export default function Categorias() {
                 <X size={17} />
               </button>
             )}
+
           </div>
 
           {/* RESULTADOS */}
 
           <p className="mt-4 text-xs font-medium text-slate-500">
+
             Mostrando{" "}
+
             <span className="font-bold text-slate-700">
               {categoriasFiltradas.length}
             </span>{" "}
+
             de{" "}
+
             <span className="font-bold text-slate-700">
               {totalCategorias}
             </span>{" "}
+
             categorías
+
           </p>
+
         </div>
 
         {/* =============================================
-            TABLA
+            ESTADOS DEL LISTADO
         ============================================= */}
 
         {cargando ? (
+
+          /* CARGANDO */
+
           <div className="flex min-h-72 flex-col items-center justify-center gap-3">
+
             <Loader2
               size={28}
               className="animate-spin text-blue-700"
@@ -951,9 +1015,15 @@ export default function Categorias() {
             <p className="text-sm font-medium text-slate-500">
               Cargando categorías...
             </p>
+
           </div>
+
         ) : errorCarga && categorias.length === 0 ? (
+
+          /* ERROR DE CARGA */
+
           <div className="flex min-h-72 flex-col items-center justify-center px-5 py-12 text-center">
+
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
               <AlertCircle size={28} />
             </div>
@@ -966,8 +1036,13 @@ export default function Categorias() {
               Intentá nuevamente utilizando el botón
               Reintentar.
             </p>
+
           </div>
+
         ) : categoriasFiltradas.length === 0 ? (
+
+          /* SIN RESULTADOS */
+
           <div className="flex min-h-72 flex-col items-center justify-center px-5 py-12 text-center">
 
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
@@ -975,15 +1050,19 @@ export default function Categorias() {
             </div>
 
             <h3 className="mt-5 text-base font-bold text-slate-900">
+
               {hayFiltros
                 ? "No se encontraron categorías"
                 : "Todavía no hay categorías registradas"}
+
             </h3>
 
             <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500">
+
               {hayFiltros
                 ? "No hay categorías que coincidan con los filtros seleccionados."
                 : "Las categorías que registres en el sistema aparecerán acá."}
+
             </p>
 
             {hayFiltros && (
@@ -993,15 +1072,29 @@ export default function Categorias() {
                 className={`mt-5 ${botonSecundario}`}
               >
                 <X size={16} />
+
                 Limpiar filtros
               </button>
             )}
+
           </div>
+
         ) : (
-          <div className="overflow-x-auto">
+
+        /* =============================================
+            TABLA DE CATEGORÍAS
+        ============================================= */
+
+        <div className="w-full overflow-x-auto">
+
             <table className="w-full min-w-[760px] text-left">
+
+              {/* ENCABEZADO DE LA TABLA */}
+
               <thead className="border-b border-slate-200 bg-slate-50/80">
+
                 <tr className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">
+
                   <th className="px-6 py-4">
                     Categoría
                   </th>
@@ -1017,11 +1110,17 @@ export default function Categorias() {
                   <th className="px-6 py-4 text-right">
                     Acciones
                   </th>
+
                 </tr>
+
               </thead>
 
+              {/* FILAS */}
+
               <tbody className="divide-y divide-slate-100">
+
                 {categoriasFiltradas.map((categoria) => {
+
                   const activa =
                     categoriaEstaActiva(categoria);
 
@@ -1034,128 +1133,104 @@ export default function Categorias() {
                       className="transition-colors hover:bg-slate-50/80"
                     >
 
-                      {/* CATEGORÍA */}
+                      {/* =================================
+                          CATEGORÍA, ID Y PREFIJO
+                      ================================= */}
 
                       <td className="px-6 py-4 align-middle">
+
                         <div className="flex items-center gap-3">
+
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                            <Layers3 size={18} />
+
+                            <Layers3
+                              size={18}
+                              strokeWidth={1.8}
+                            />
+
                           </div>
 
                           <div className="min-w-0">
+
+                            {/* NOMBRE */}
+
                             <p className="font-semibold text-slate-900">
                               {categoria.nombre}
                             </p>
 
+                            {/* ID Y PREFIJO */}
+
                             <div className="mt-1 flex flex-wrap items-center gap-2">
+
                               <span className="text-xs text-slate-400">
                                 ID #{categoria.id}
                               </span>
 
-                              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                                {categoria.prefijo}
-                              </span>
+                              {categoria.prefijo && (
+                                <span
+                                  title="Prefijo de inventario"
+                                  className="inline-flex items-center rounded-md border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-blue-700"
+                                >
+                                  {categoria.prefijo}
+                                </span>
+                              )}
+
                             </div>
+
                           </div>
+
                         </div>
+
                       </td>
 
-                      {/* PREFIJO */}
-
-                      <div>
-                        <label
-                          htmlFor="prefijo-categoria"
-                          className="mb-2 block text-sm font-semibold text-slate-700"
-                        >
-                          Prefijo de inventario
-
-                          <span className="ml-1 text-red-500">
-                            *
-                          </span>
-                        </label>
-
-                        <input
-                          id="prefijo-categoria"
-                          name="prefijo"
-                          type="text"
-                          value={formulario.prefijo}
-                          onChange={manejarCambio}
-                          maxLength={10}
-                          disabled={guardando || Boolean(categoriaEditando)}
-                          placeholder="Ej.: CPU, MON, PRO"
-                          aria-invalid={Boolean(erroresCampos.prefijo)}
-                          className={`${estiloCampo} uppercase ${
-                            erroresCampos.prefijo
-                              ? "border-red-300 focus:border-red-400"
-                              : ""
-                          }`}
-                        />
-
-                        {erroresCampos.prefijo ? (
-                          <p className="mt-1.5 text-xs font-medium text-red-600">
-                            {erroresCampos.prefijo}
-                          </p>
-                        ) : (
-                          <p className="mt-1.5 text-xs text-slate-500">
-                            {categoriaEditando
-                              ? "El prefijo no puede modificarse una vez creada la categoría."
-                              : "Se utilizará para generar automáticamente los códigos de inventario."}
-                          </p>
-                        )}
-
-                        {!categoriaEditando && formulario.prefijo && (
-                          <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
-                            <p className="text-xs font-medium text-blue-600">
-                              Ejemplo de código de inventario
-                            </p>
-
-                            <p className="mt-1 font-bold text-blue-800">
-                              {formulario.prefijo}-0001
-                            </p>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* DESCRIPCIÓN */}
+                      {/* =================================
+                          DESCRIPCIÓN
+                      ================================= */}
 
                       <td className="max-w-md px-6 py-4 align-middle">
+
                         <p className="line-clamp-2 text-sm leading-relaxed text-slate-600">
+
                           {categoria.descripcion ||
                             "Sin descripción"}
+
                         </p>
+
                       </td>
 
-                      {/* ESTADO */}
+                      {/* =================================
+                          ESTADO
+                      ================================= */}
 
                       <td className="px-6 py-4 align-middle">
+
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                          className={`inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
                             activa
                               ? "border border-emerald-100 bg-emerald-50 text-emerald-700"
                               : "border border-slate-200 bg-slate-100 text-slate-600"
                           }`}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              activa
-                                ? "bg-emerald-500"
-                                : "bg-slate-400"
-                            }`}
-                          />
 
                           {activa
                             ? "Activa"
                             : "Inactiva"}
+
                         </span>
+
                       </td>
 
-                      {/* ACCIONES */}
+                      {/* =================================
+                          ACCIONES
+                      ================================= */}
 
                       <td className="px-6 py-4 align-middle">
+
                         {puedeGestionar ? (
+
                           <div className="flex items-center justify-end gap-2">
 
-                            {/* EDITAR */}
+                            {/* EDITAR CATEGORÍA */}
 
                             <button
                               type="button"
@@ -1168,9 +1243,14 @@ export default function Categorias() {
                               }
                               title="Editar categoría"
                               aria-label={`Editar ${categoria.nombre}`}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-700 transition hover:border-blue-200 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200 bg-white text-blue-700 transition hover:border-blue-300 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              <Pencil size={16} />
+
+                              <Pencil
+                                size={17}
+                                strokeWidth={1.8}
+                              />
+
                             </button>
 
                             {/* DESACTIVAR / REACTIVAR */}
@@ -1199,57 +1279,89 @@ export default function Categorias() {
                                   ? "Desactivar"
                                   : "Reactivar"
                               } ${categoria.nombre}`}
-                              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
                                 activa
-                                  ? "border-red-100 bg-white text-red-600 hover:border-red-200 hover:bg-red-50"
-                                  : "border-emerald-100 bg-white text-emerald-700 hover:border-emerald-200 hover:bg-emerald-50"
+                                  ? "border-red-200 bg-white text-red-600 hover:border-red-300 hover:bg-red-50 focus:ring-red-200"
+                                  : "border-emerald-200 bg-white text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 focus:ring-emerald-200"
                               }`}
                             >
+
                               {procesando ? (
+
                                 <Loader2
-                                  size={16}
+                                  size={17}
                                   className="animate-spin"
                                 />
+
                               ) : activa ? (
-                                <Trash2 size={16} />
+
+                                <Trash2
+                                  size={17}
+                                  strokeWidth={1.8}
+                                />
+
                               ) : (
-                                <RotateCcw size={16} />
+
+                                <RotateCcw
+                                  size={17}
+                                  strokeWidth={1.8}
+                                />
+
                               )}
+
                             </button>
+
                           </div>
+
                         ) : (
+
                           <p className="text-right text-xs font-medium text-slate-400">
                             Solo consulta
                           </p>
+
                         )}
+
                       </td>
+
                     </tr>
                   );
                 })}
+
               </tbody>
+
             </table>
+
           </div>
+
         )}
 
-        {/* PIE DEL LISTADO */}
+        {/* =============================================
+            PIE DEL LISTADO
+        ============================================= */}
 
         {!cargando &&
           categoriasFiltradas.length > 0 && (
+
             <div className="border-t border-slate-100 bg-slate-50/50 px-6 py-4">
+
               <p className="text-xs text-slate-500">
                 Las categorías permiten organizar
                 los activos tecnológicos y definir
                 sus características asociadas.
               </p>
+
             </div>
+
           )}
+
       </section>
 
       {/* =============================================
-          MODAL: CREAR / EDITAR
+          MODAL: CREAR / EDITAR CATEGORÍA
       ============================================= */}
 
       {modalAbierto && (
+
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
           onMouseDown={(event) => {
@@ -1260,6 +1372,7 @@ export default function Categorias() {
             }
           }}
         >
+
           <div
             role="dialog"
             aria-modal="true"
@@ -1267,36 +1380,52 @@ export default function Categorias() {
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl"
           >
 
-            {/* ENCABEZADO */}
+            {/* =============================================
+                ENCABEZADO DEL MODAL
+            ============================================= */}
 
             <div className="border-b border-slate-100 p-6">
+
               <div className="flex items-start justify-between gap-4">
+
                 <div className="flex items-start gap-3">
+
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+
                     {categoriaEditando ? (
                       <Pencil size={21} />
                     ) : (
                       <Plus size={22} />
                     )}
+
                   </div>
 
                   <div>
+
                     <h2
                       id="modal-categoria-titulo"
                       className="text-xl font-bold tracking-tight text-slate-900"
                     >
+
                       {categoriaEditando
                         ? "Editar categoría"
                         : "Nueva categoría"}
+
                     </h2>
 
                     <p className="mt-1 text-sm leading-relaxed text-slate-500">
+
                       {categoriaEditando
                         ? "Modificá la información de la categoría seleccionada."
                         : "Registrá una nueva categoría para clasificar los activos."}
+
                     </p>
+
                   </div>
+
                 </div>
+
+                {/* CERRAR MODAL */}
 
                 <button
                   type="button"
@@ -1307,28 +1436,38 @@ export default function Categorias() {
                 >
                   <X size={19} />
                 </button>
+
               </div>
+
             </div>
 
-            {/* FORMULARIO */}
+            {/* =============================================
+                FORMULARIO
+            ============================================= */}
 
             <form
               onSubmit={guardarCategoria}
               noValidate
             >
+
               <div className="space-y-5 p-6">
 
-                {/* NOMBRE */}
+                {/* =================================
+                    NOMBRE DE LA CATEGORÍA
+                ================================= */}
 
                 <div>
+
                   <label
                     htmlFor="nombre-categoria"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
                     Nombre de la categoría
+
                     <span className="ml-1 text-red-500">
                       *
                     </span>
+
                   </label>
 
                   <input
@@ -1339,6 +1478,7 @@ export default function Categorias() {
                     onChange={manejarCambio}
                     maxLength={100}
                     autoFocus
+                    required
                     disabled={guardando}
                     placeholder="Ej.: Proyectores"
                     aria-invalid={Boolean(
@@ -1356,20 +1496,110 @@ export default function Categorias() {
                       {erroresCampos.nombre}
                     </p>
                   )}
+
                 </div>
 
-                {/* DESCRIPCIÓN */}
+                {/* =================================
+                    PREFIJO DE INVENTARIO
+                ================================= */}
 
                 <div>
+
+                  <label
+                    htmlFor="prefijo-categoria"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+
+                    Prefijo de inventario
+
+                    <span className="ml-1 text-red-500">
+                      *
+                    </span>
+
+                  </label>
+
+                  <input
+                    id="prefijo-categoria"
+                    name="prefijo"
+                    type="text"
+                    value={formulario.prefijo}
+                    onChange={manejarCambio}
+                    maxLength={10}
+                    required
+                    disabled={guardando}
+                    placeholder="Ej.: CPU, MON, PRO"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={Boolean(
+                      erroresCampos.prefijo
+                    )}
+                    aria-describedby="ayuda-prefijo-categoria"
+                    className={`${estiloCampo} uppercase ${
+                      erroresCampos.prefijo
+                        ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+                        : ""
+                    }`}
+                  />
+
+                  <div
+                    id="ayuda-prefijo-categoria"
+                    className="mt-1.5"
+                  >
+
+                    {erroresCampos.prefijo ? (
+
+                      <p className="text-xs font-medium text-red-600">
+                        {erroresCampos.prefijo}
+                      </p>
+
+                    ) : (
+
+                      <p className="text-xs leading-relaxed text-slate-500">
+                        Se utilizará para generar
+                        automáticamente los códigos
+                        de inventario de los nuevos activos.
+                        Admite hasta 10 letras o números.
+                      </p>
+
+                    )}
+
+                  </div>
+
+                  {/* EJEMPLO DE FORMATO */}
+
+                  {formulario.prefijo && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+
+                      <p className="text-xs font-medium text-blue-700">
+                        Ejemplo de formato del código
+                      </p>
+
+                      <span className="font-mono text-sm font-bold tracking-wide text-blue-800">
+                        {formulario.prefijo}-0001
+                      </span>
+
+                    </div>
+                  )}
+
+                </div>
+
+                {/* =================================
+                    DESCRIPCIÓN
+                ================================= */}
+
+                <div>
+
                   <label
                     htmlFor="descripcion-categoria"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
+
                     Descripción
 
                     <span className="ml-2 text-xs font-normal text-slate-400">
                       Opcional
                     </span>
+
                   </label>
 
                   <textarea
@@ -1392,24 +1622,35 @@ export default function Categorias() {
                   />
 
                   <div className="mt-1.5 flex items-center justify-between gap-3">
+
                     <div>
+
                       {erroresCampos.descripcion && (
                         <p className="text-xs font-medium text-red-600">
                           {erroresCampos.descripcion}
                         </p>
                       )}
+
                     </div>
 
                     <p className="text-xs text-slate-400">
                       {formulario.descripcion.length}/255
                     </p>
+
                   </div>
+
                 </div>
+
               </div>
 
-              {/* ACCIONES */}
+              {/* =============================================
+                  ACCIONES DEL FORMULARIO
+              ============================================= */}
 
               <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/50 px-6 py-5 sm:flex-row sm:justify-end">
+
+                {/* CANCELAR */}
+
                 <button
                   type="button"
                   onClick={cerrarModal}
@@ -1419,31 +1660,45 @@ export default function Categorias() {
                   Cancelar
                 </button>
 
+                {/* GUARDAR */}
+
                 <button
                   type="submit"
                   disabled={guardando}
                   className={botonPrincipal}
                 >
+
                   {guardando ? (
+
                     <Loader2
                       size={17}
                       className="animate-spin"
                     />
+
                   ) : (
+
                     <CheckCircle2 size={17} />
+
                   )}
 
                   {guardando
                     ? "Guardando..."
                     : categoriaEditando
-                    ? "Guardar cambios"
-                    : "Crear categoría"}
+                      ? "Guardar cambios"
+                      : "Crear categoría"}
+
                 </button>
+
               </div>
+
             </form>
+
           </div>
+
         </div>
+
       )}
+
     </div>
   );
 }

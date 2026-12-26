@@ -1065,20 +1065,12 @@ export default function Ubicaciones() {
 
                       <td className="px-6 py-4 align-middle">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                          className={`inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
                             activa
                               ? "border border-emerald-100 bg-emerald-50 text-emerald-700"
                               : "border border-slate-200 bg-slate-100 text-slate-600"
                           }`}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              activa
-                                ? "bg-emerald-500"
-                                : "bg-slate-400"
-                            }`}
-                          />
-
                           {activa
                             ? "Activa"
                             : "Inactiva"}
